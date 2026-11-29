@@ -792,10 +792,12 @@ bool ActivateWorkTarget(
                 simulation.PayProtection();
             break;
 
-        case WorkTarget::ExitDoor:
-            changed =
-                simulation.TurnAwayCurrentPatron();
+        case WorkTarget::ExitDoor: {
+            const auto* patron=simulation.current_patron();
+            changed=patron && simulation.TurnAwayCurrentPatron();
+            if(changed) state->clientele.turned_away(patron->kind);
             break;
+        }
 
         case WorkTarget::None:
         default:
@@ -1818,13 +1820,27 @@ void RefreshStatusBoard(ModuleState *state) {
             std::snprintf(rows[0],sizeof(rows[0]),"NO CUSTOMERS");
             std::snprintf(rows[1],sizeof(rows[1]),"REST IN LIVING QUARTERS");
         }
-        if (sim.work_drink_state()==DrinkState::FilledCup)
-            std::snprintf(rows[3],sizeof(rows[3]),"SERVE / WASH TO DISCARD");
-        else
-            std::snprintf(rows[3],sizeof(rows[3]),"POUR: %s",
-                trade::kDrinkCatalog[market.drink()].name);
-        std::snprintf(rows[4],sizeof(rows[4]),"WITH: %s",
-            market.snack()<0?"NONE":trade::kSnackCatalog[market.snack()].name);
+        const int drink=market.drink();
+        const int drink_stock=drink==0?sim.beer_units():market.stock_drink(drink);
+        if(sim.pending_payment_cents()>0) {
+            std::snprintf(rows[3],sizeof(rows[3]),"COLLECT: %d CENTS",sim.pending_payment_cents());
+            std::snprintf(rows[4],sizeof(rows[4]),"USE TILL BEFORE NEXT CUSTOMER");
+        } else if(!patron) {
+            std::snprintf(rows[3],sizeof(rows[3]),"SHIFT COMPLETE / %d DIRTY CUPS",sim.dirty_cups());
+            std::snprintf(rows[4],sizeof(rows[4]),"LEDGER AND BED IN LIVING QUARTERS");
+        } else {
+            if(sim.work_drink_state()==DrinkState::FilledCup)
+                std::snprintf(rows[3],sizeof(rows[3]),"READY: %s / WASH TO DISCARD",
+                    trade::kDrinkCatalog[drink].name);
+            else
+                std::snprintf(rows[3],sizeof(rows[3]),"POUR: %s [%d]",
+                    trade::kDrinkCatalog[drink].name,drink_stock);
+            if(market.snack()<0)
+                std::snprintf(rows[4],sizeof(rows[4]),"WITH: NONE");
+            else
+                std::snprintf(rows[4],sizeof(rows[4]),"WITH: %s [%d]",
+                    trade::kSnackCatalog[market.snack()].name,market.stock_snack(market.snack()));
+        }
         std::snprintf(rows[5],sizeof(rows[5]),
             "CASH:%d BEER:%d CUPS:%d BAR:%d/100",
             sim.cash_cents(),sim.beer_units(),sim.clean_cups(),

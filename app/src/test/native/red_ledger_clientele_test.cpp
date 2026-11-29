@@ -74,6 +74,15 @@ int main(){
     for(int i=0;i<4;++i)invalid[36+i]=static_cast<uint8_t>(hash>>(i*8));
     assert(!restored.deserialize(invalid.data(),invalid.size()));
     assert(restored.services()==upgraded.services());
+    // Refusal is a distinct choice: it changes affinity, not service or condition.
+    State refused;
+    const int refusedFaction=trade::FactionFor(PatronKind::NightClerk);
+    refused.turned_away(PatronKind::NightClerk);
+    assert(refused.affinity(refusedFaction)==-2);
+    assert(refused.services()==0&&refused.cleanliness()==20);
+    for(int i=0;i<60000;++i)refused.turned_away(PatronKind::NightClerk);
+    assert(refused.affinity(refusedFaction)==-100000);
+    for(int i=0;i<trade::kFactions;++i)if(i!=refusedFaction)assert(refused.affinity(i)==0);
     // Real service histories change demand, not merely a displayed meter.
     trade::Trade market;
     State loyal, rejected;

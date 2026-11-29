@@ -283,6 +283,41 @@ static void PlayDistrictAccount(const ReverieNativeHostV1 &host) {
     audit::Check(state->ledger_page==LedgerPage::District && state->grocery.envelopes_paid==3 &&
                  state->grocery.first_fee()==0,"Grigory honors all three first-week envelopes");
     audit::Capture(RenderEye,state,"red-ledger-grigory",1.2f,-.12f);
+    const auto dayEightQueue=state->clientele.arrivals(8,state->market);
+    auto inspectQueue=[&](const Simulation& source) {
+        Simulation cursor=source;
+        for(auto expected:dayEightQueue) {
+            audit::Check(cursor.current_patron()&&cursor.current_patron()->kind==expected,
+                         "real day-eight arrivals match customer demand in order");
+            audit::Check(cursor.TurnAwayCurrentPatron(),"advance copied queue");
+        }
+        audit::Check(!cursor.current_patron(),"exactly four saved arrivals");
+    };
+    inspectQueue(state->simulation);
+    ReleaseGlContext(state); Destroy(state);
+    state=static_cast<ModuleState*>(Create(&host));
+    audit::Check(state&&OnGlContextCreated(state)==1&&state->simulation.day()==8,
+                 "reload actual adaptive shift");
+    inspectQueue(state->simulation);
+    Tap(state,WorkTarget::ToBar,"TO BAR");
+    const auto* departing=state->simulation.current_patron();
+    audit::Check(departing!=nullptr,"adaptive patron available");
+    const int refusedFaction=trade::FactionFor(departing->kind);
+    const int oldAffinity=state->clientele.affinity(refusedFaction);
+    const int oldCondition=state->clientele.cleanliness();
+    const int oldServices=state->clientele.services();
+    audit::Check(ActivateWorkTarget(state,WorkTarget::ExitDoor),"real refusal action");
+    audit::Check(state->simulation.patrons_remaining()==3&&
+                 state->clientele.affinity(refusedFaction)==oldAffinity-2&&
+                 state->clientele.cleanliness()==oldCondition&&
+                 state->clientele.services()==oldServices,"refusal changes only customer history");
+    audit::Check(PrepareExit(state)==1,"refusal checkpoint durable");
+    ReleaseGlContext(state); Destroy(state);
+    state=static_cast<ModuleState*>(Create(&host));
+    audit::Check(state&&OnGlContextCreated(state)==1&&state->simulation.patrons_remaining()==3&&
+                 state->clientele.affinity(refusedFaction)==oldAffinity-2&&
+                 state->simulation.current_patron()&&state->simulation.current_patron()->kind==dayEightQueue[1],"refusal and next patron reload");
+    std::printf("PASS_RED_ADAPTIVE_REFUSAL day=8 affinity=%d->%d patrons=3\n",oldAffinity,oldAffinity-2);
     ReleaseGlContext(state); Destroy(state); audit::saves=beforeSeventhDay;
     state=static_cast<ModuleState*>(Create(&host));
     audit::Check(state && OnGlContextCreated(state)==1 && state->simulation.day()==7,"reopen earlier week");

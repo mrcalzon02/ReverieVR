@@ -40,6 +40,14 @@ public:
         value=value+change>100000?100000:
               value+change< -100000?-100000:value+change;
     }
+    // Refusal changes future custom, not service counts or room condition.
+    void turned_away(PatronKind patron) {
+        const int faction=trade::FactionFor(patron);
+        if(faction>=0&&faction<trade::kFactions) {
+            auto& value=affinity_[static_cast<size_t>(faction)];
+            value=std::max(-100000,value-2);
+        }
+    }
     // Real paid interiors provide modest between-day recovery; zero tiers
     // do not magically clean a poor starter bar.
     void next_day(int total_comfort_tiers){
