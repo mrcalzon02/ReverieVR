@@ -96,6 +96,57 @@ static void ShellFocusOwnership(const ReverieNativeHostV1 &host){
     std::puts("PASS_RECON_SHELL_FOCUS full pointer NONE and invalid rays block actions; neutral rearm and legacy controls");
 }
 #if RECON_PROJECT_KIND == 0
+static void CheckReportsFollowCapture(const ReverieNativeHostV1& host){
+    std::vector<uint8_t> onTime;
+    for(bool delayed:{false,true}){
+        audit::saves.clear();
+        auto* guest=static_cast<State*>(Create(&host));
+        audit::Check(guest&&!guest->loadBlocked&&GlStart(guest)==1,"historical rail desk created");
+        auto& war=guest->tutorialWar;
+        uint16_t location=tile::kUnassigned;
+        audit::Check(war.Start(0x63119ad7u,0)&&
+            war.LocationForTile(kInitialThreeLocations[0],&location),"fixture uses fixed rail tile");
+        for(auto order:AuthoredStarterOrders(sim::Sector::RailApproach,location)){
+            if(delayed){order.enter_at+=600;order.depart_at+=600;}
+            audit::Check(war.ScheduleFutureOrder(order),"fixture schedules without rewriting time");
+        }
+        audit::Check(war.Advance(1000),"advance to first rail capture tick");
+        Click(guest);Click(guest);
+        const auto& plate=guest->photoRenderer.current;
+        audit::Check(guest->simulation.phase()==sim::Phase::PhotoReady&&plate.Valid()&&
+                     !guest->tilePackRejected&&guest->activeTileId==kInitialThreeLocations[0],
+                     "both variants develop a real rail plate through the desk");
+        if(!delayed)onTime=plate.pixels;
+        else audit::Check(onTime.size()==plate.pixels.size()&&onTime!=plate.pixels,
+                         "same tile, time and camera yield different evidence when column is late");
+        audit::Check(PrepareFrame(guest)==1,"historical photo uploads through normal GL path");
+        audit::Capture(Render,guest,delayed?"lantern-rail-late":"lantern-rail-on-time");
+        audit::Check(war.Advance(1590),"advance war after capture, before filing");
+        std::vector<tile::PlacedUnit> later;
+        audit::Check(war.Snapshot(location,1590,guest->activeTile,&later)&&
+                     (delayed ? later.size()==4 : later.size()<=1),
+                     "world clock now has a different scene than the photograph");
+        if(!delayed)Cycle(guest,2); // Vehicle column; late context reports No Contact.
+        Click(guest);
+        audit::Check(guest->simulation.phase()==sim::Phase::Filed&&
+                     guest->simulation.credibility()==(delayed?2:3)&&
+                     guest->simulation.operational_effect()==(delayed?1:2),
+                     "reports score the photographed moment, not the tutorial slot or later world");
+        const auto filed=Bytes(guest);
+        // Existing V4 checkpoint stores settlement exactly once, not the
+        // arbitrary fixture's whole history (that is a separate migration).
+        GlEnd(guest);Destroy(guest);
+        guest=static_cast<State*>(Create(&host));
+        audit::Check(guest&&!guest->loadBlocked&&Bytes(guest)==filed,"filed settlement round-trips");
+        Click(guest);
+        audit::Check(guest->simulation.credibility()==(delayed?2:3)&&
+                     guest->simulation.operational_effect()==(delayed?1:2),
+                     "reopened settlement cannot award twice");
+        Destroy(guest);
+    }
+    audit::saves.clear();
+    std::puts("PASS_LANTERN_CAPTURE_REPORT delayed and on-time rail desk file against captured evidence");
+}
 static void InspectLoupe(State *s,audit::GL &gl){
     const auto checkpoint=Bytes(s);
     const auto writes=audit::writes;
@@ -278,6 +329,7 @@ int main(int argc,char** argv){
     ShellFocusOwnership(host); // both module kinds, real Save and Update
 #if RECON_PROJECT_KIND == 0
     TestPhotoPinBudget();
+    CheckReportsFollowCapture(host);
 #endif
     auto* s=static_cast<State*>(Create(&host));
     audit::Check(s&&!s->loadBlocked&&GlStart(s)==1,"actual recon GL");

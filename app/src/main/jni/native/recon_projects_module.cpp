@@ -34,6 +34,7 @@ constexpr char kHeader[]="FORWARD DETACHMENT";
 #include <cstdio>
 #include <cstring>
 #include <new>
+#include <optional>
 #include <vector>
 namespace {
 struct State {
@@ -47,6 +48,9 @@ struct State {
     std::array<uint16_t,16> photoPins{};
     reverie::lantern::photo_gl::Renderer photoRenderer;
     uint64_t photographicKey=0u;
+    // Private grading authority paired with the current developed plate.
+    // Empty means the actual displayed plate uses the legacy tutorial.
+    std::optional<sim::Assessment> capturedObservation;
     // One exact, permanent tile identity per active case location.
     // No new terrain can be generated on a photo revisit or photo tier.
     reverie::lantern::tiles::Tile activeTile{};
@@ -543,7 +547,8 @@ bool EnsureTutorialWar(State* s){
     return true;
 }
 bool CapturedWorldPlate(State* s,sim::Sector sector,bool second,
-                        reverie::lantern::capture::GrayPlate* plate){
+                        reverie::lantern::capture::GrayPlate* plate,
+                        sim::Assessment* observation){
     if(!plate||!EnsureGround(s,sector)||!EnsureTutorialWar(s))return false;
     const unsigned location=static_cast<unsigned>(sector); // legacy lighting only
     uint16_t historicalLocation=tile::kUnassigned;
@@ -559,8 +564,19 @@ bool CapturedWorldPlate(State* s,sim::Sector sector,bool second,
     time.cloud_attenuation=second?.42f:.18f;
     time.buildings_lit=false;
     tile::CaptureLayers scene;
-    if(!tile::MakePhoto(s->activeTile,present,time,&scene,
-        sector==sim::Sector::RiverCrossing&&!second))return false;
+    const bool bridgeDamaged=sector==sim::Sector::RiverCrossing&&!second;
+    if(!tile::MakePhoto(s->activeTile,present,time,&scene,bridgeDamaged))return false;
+    if(observation){
+        // The tutorial recognizes a column of at least two moving vehicles.
+        // Use the same resolved scene that was rendered, never a later clock
+        // or sensor noise as ground truth. Keep Possible Contact as a report.
+        const auto vehicles=std::count_if(present.begin(),present.end(),[](const auto& unit){
+            return unit.activity==tile::Activity::Transit &&
+                (unit.type==tile::UnitType::Tank||unit.type==tile::UnitType::Truck);
+        });
+        *observation=bridgeDamaged?sim::Assessment::BridgeDamage:
+            vehicles>=2?sim::Assessment::VehicleColumn:sim::Assessment::NoContact;
+    }
     *plate=std::move(scene.photo);
     return true;
 }
@@ -574,6 +590,7 @@ uint64_t PhotoFingerprint(const sim::Photograph& photo){
 void StagePhotographicEvidence(State* s){
     if(!s->hasPhoto){
         s->photographicKey=0u;
+        s->capturedObservation.reset();
         s->photoRenderer.Set({}, {}, false,s->photoPins);
         return;
     }
@@ -588,11 +605,16 @@ void StagePhotographicEvidence(State* s){
     }
     const auto scene=static_cast<reverie::lantern::nadir::Scene>(
         static_cast<unsigned>(s->photo.sector));
+    s->capturedObservation.reset();
     const auto makePhoto=[&](bool second,
-                             reverie::lantern::capture::GrayPlate* output){
+                             reverie::lantern::capture::GrayPlate* output,
+                             std::optional<sim::Assessment>* observation){
         namespace photo=reverie::lantern;
         photo::capture::GrayPlate reference;
-        if(!CapturedWorldPlate(s,s->photo.sector,second,&reference)){
+        sim::Assessment observed{};
+        const bool historical=CapturedWorldPlate(s,s->photo.sector,second,&reference,
+                                                observation?&observed:nullptr);
+        if(!historical){
             // Still functional on an older APK lacking this exact baked
             // pack. Only the named prototype stage may use legacy terrain.
             reference=photo::nadir::Make(scene,second);
@@ -630,20 +652,24 @@ void StagePhotographicEvidence(State* s){
             return false;
         // The future purchased HAP resolution tier will replace this
         // baseline quality: developing never uncovers cloud-hidden truth.
-        return photo::capture::Develop(master,3u,output);
+        if(!photo::capture::Develop(master,3u,output))return false;
+        if(observation&&historical)*observation=observed;
+        return true;
     };
     reverie::lantern::capture::GrayPlate current,previous;
-    if(!makePhoto(follow_up,&current)){
+    std::optional<sim::Assessment> observation;
+    if(!makePhoto(follow_up,&current,&observation)){
         s->photoRenderer.Set({}, {}, false,s->photoPins);
         return;
     }
-    if(s->hasPrior&&!makePhoto(!follow_up,&previous)){
+    if(s->hasPrior&&!makePhoto(!follow_up,&previous,nullptr)){
         s->photoRenderer.Set({}, {}, false,s->photoPins);
         return;
     }
     s->photoRenderer.Set(std::move(current),std::move(previous),
                          s->hasPrior,s->photoPins);
     s->photographicKey=signature;
+    s->capturedObservation=observation;
 }
 #endif
 void RefreshEvidence(State* s){
@@ -717,9 +743,13 @@ bool Act(State *s){
             s->photoPins.fill(0);
         }
         break;
-    case sim::Phase::PhotoReady:
-        ok=s->simulation.SubmitReport(static_cast<sim::Assessment>(s->choice),
-                                      &s->result);break;
+    case sim::Phase::PhotoReady: {
+        const auto assessment=static_cast<sim::Assessment>(s->choice);
+        ok=s->capturedObservation
+            ?s->simulation.SubmitCapturedReport(assessment,*s->capturedObservation,&s->result)
+            :s->simulation.SubmitReport(assessment,&s->result);
+        break;
+    }
     case sim::Phase::Filed:
         ok=s->simulation.NextSortie();
         if(ok)s->photoPins.fill(0); // Pins are local to the prior exposure.

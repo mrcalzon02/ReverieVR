@@ -30,6 +30,10 @@ public:
     bool CompleteRecon();
     const Photograph *photo() const;
     bool SubmitReport(Assessment assessment, ReportResult *result);
+    // Trusted desk adapter only: observed is private capture-time authority,
+    // not a field of Photograph or a user-selectable answer.
+    bool SubmitCapturedReport(Assessment assessment, Assessment observed,
+                              ReportResult *result);
     bool NextSortie();
     const Photograph *evidence_photo() const;
     bool previous_exposure(Photograph *output) const;

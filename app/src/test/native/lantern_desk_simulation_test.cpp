@@ -153,7 +153,25 @@ static void TestRejectedReportCheckpointReload() {
     std::cout << "PASS Lantern Desk rejected report checked reload retains unfiled evidence and one valid credit\n";
 }
 
+static void TestCaptureAuthorityAndUncertainty() {
+    for (const bool contact : {false, true}) {
+        Simulation mission;
+        ReportResult result{};
+        assert(mission.AssignRecon(Sector::RailApproach) && mission.CompleteRecon());
+        assert(!mission.SubmitCapturedReport(Assessment::NoContact,
+                                             Assessment::PossibleContact, &result));
+        assert(mission.phase() == Phase::PhotoReady && mission.credibility() == 0);
+        const auto observed = contact ? Assessment::VehicleColumn : Assessment::NoContact;
+        assert(mission.SubmitCapturedReport(Assessment::PossibleContact, observed, &result));
+        assert(result.credibility_delta == (contact ? 1 : -1));
+        assert(result.operational_effect == (contact ? 1 : 0));
+        assert(!mission.SubmitCapturedReport(Assessment::PossibleContact, observed, &result));
+    }
+    std::cout << "PASS Lantern historical report uncertainty and one-time scoring\n";
+}
+
 int main() {
+    TestCaptureAuthorityAndUncertainty();
     TestRejectedReportCheckpointReload();
     TestFollowUpPhotoOwnershipAndOneTimeReport();
     Simulation rail;

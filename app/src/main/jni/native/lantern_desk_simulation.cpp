@@ -88,11 +88,16 @@ const Photograph *Simulation::photo() const {
     return phase_ == Phase::PhotoReady ? &photo_ : nullptr;
 }
 bool Simulation::SubmitReport(Assessment assessment, ReportResult *result) {
+    return SubmitCapturedReport(assessment, ObservedCase(selected_, photo_follow_up()), result);
+}
+bool Simulation::SubmitCapturedReport(Assessment assessment, Assessment observed,
+                                      ReportResult *result) {
     if (phase_ != Phase::PhotoReady || result == nullptr
-        || static_cast<unsigned>(assessment)>static_cast<unsigned>(Assessment::BridgeDamage)) return false;
+        || static_cast<unsigned>(assessment)>static_cast<unsigned>(Assessment::BridgeDamage)
+        || (observed!=Assessment::NoContact && observed!=Assessment::VehicleColumn
+            && observed!=Assessment::BridgeDamage)) return false;
     int32_t trust = -3;
     int32_t effect = -2;
-    const auto observed = ObservedCase(selected_, (follow_up_sectors_ & SectorBit(selected_)) != 0);
     if (assessment == observed) {
         trust = observed == Assessment::NoContact ? 2 : 3;
         effect = observed == Assessment::NoContact ? 1 : 2;
