@@ -347,9 +347,15 @@ void DrawBoard(State *s){
         if(s->simulation.phase()==sim::Phase::PhotoReady){
             const char *labels[]={"NO CONTACT","POSSIBLE CONTACT",
                                   "VEHICLE COLUMN","BRIDGE DAMAGE"};
+            const int tonal=s->hasPrior&&s->photoRenderer.has_previous?
+                reverie::lantern::capture::LoupeTonalChanges(
+                    s->photoRenderer.current,s->photoRenderer.previous,s->cropX,s->cropY):-1;
             const int changed=VisiblePhotoChangeCount(s);
-            if(s->photoRenderer.current.Valid()&&s->hasPrior)
-                std::snprintf(text,sizeof(text),"EXAMINE TWO PHOTOS  /  PINS %u / %u",
+            if(tonal>=0)
+                std::snprintf(text,sizeof(text),"TONAL CHANGE %d/64  /  PINS %u/%u",
+                    tonal,PhotoPinCount(s),kMaxPhotoPins);
+            else if(s->photoRenderer.current.Valid()&&s->hasPrior)
+                std::snprintf(text,sizeof(text),"COMPARISON UNAVAILABLE  /  PINS %u/%u",
                     PhotoPinCount(s),kMaxPhotoPins);
             else if(changed>=0)
                 std::snprintf(text,sizeof(text),"WINDOW CHANGED %d / 64   PINS %u / %u",
