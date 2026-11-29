@@ -30,6 +30,28 @@ static GrayPlate ReferencePlate(){
     return base;
 }
 int main(){
+    // Compare real developed image values, including differently sized
+    // registered plates; independent of the 16x16 symbolic film or pins.
+    const GrayPlate flat{512,512,std::vector<uint8_t>(512u*512u,80u)};
+    GrayPlate detail{1024,1024,std::vector<uint8_t>(1024u*1024u,80u)};
+    assert(LoupeTonalChanges(detail,flat,0,0)==0);
+    // Exactly one 1/16 x 1/16 cell in the upper-left window.
+    for(int y=0;y<64;++y)for(int x=0;x<64;++x)
+        detail.pixels[static_cast<size_t>(y)*1024+x]=120u;
+    assert(LoupeTonalChanges(detail,flat,0,0)==1);
+    assert(LoupeTonalChanges(flat,detail,0,0)==1);
+    assert(LoupeTonalChanges(detail,flat,8,8)==0);
+    // A 15-level shift is below the documented 16-level mean threshold.
+    std::fill(detail.pixels.begin(),detail.pixels.end(),95u);
+    assert(LoupeTonalChanges(detail,flat,0,0)==0);
+    std::fill(detail.pixels.begin(),detail.pixels.end(),96u);
+    assert(LoupeTonalChanges(detail,flat,0,0)==64);
+    assert(LoupeTonalChanges(detail,flat,8,8)==64);
+    assert(LoupeTonalChanges(detail,flat,9,0)==-1);
+    assert(LoupeTonalChanges(detail,flat,0,-1)==-1);
+    assert(LoupeTonalChanges(detail,GrayPlate{},0,0)==-1);
+    detail.pixels.pop_back();
+    assert(LoupeTonalChanges(detail,flat,0,0)==-1);
     const auto plate=ReferencePlate();
     assert(plate.Valid());
     Conditions clear{};Camera clean{};
