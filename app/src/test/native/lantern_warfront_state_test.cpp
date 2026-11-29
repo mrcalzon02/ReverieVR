@@ -85,5 +85,52 @@ int main(){
     assert(first.Snapshot(location,1680700,ground,&historic));
     assert(historic.size()==1&&historic[0].unit_id==1007u);
     assert(first.tile_at_location[location]==permanentTile);
+    // The live tutorial's fixed terrain IDs are a reverse lookup into
+    // the seeded permutation, never a second terrain mapping.
+    for(uint16_t i=0;i<tiles::kLibrarySize;++i){
+        uint16_t reverse=tiles::kUnassigned;
+        assert(first.LocationForTile(first.tile_at_location[i],&reverse)&&reverse==i);
+    }
+    uint16_t reverse=tiles::kUnassigned;
+    assert(!first.LocationForTile(tiles::kUnassigned,&reverse));
+    assert(reverse==tiles::kUnassigned);
+    assert(!first.LocationForTile(0,nullptr));
+    war::Campaign unstarted;
+    assert(!unstarted.LocationForTile(0,&reverse));
+    // An additional location is available without growing or rerolling
+    // the library, and history can be queried at arbitrary timestamps,
+    // not just alternating two authored exposures.
+    war::Campaign independent;
+    assert(independent.Start(0x63119ad7u,0));
+    const std::array<uint16_t,4> fixed={237u,379u,240u,241u};
+    std::array<uint16_t,4> locations{};
+    for(size_t i=0;i<fixed.size();++i){
+        assert(independent.LocationForTile(fixed[i],&locations[i]));
+        assert(independent.tile_at_location[locations[i]]==fixed[i]);
+    }
+    auto terrain=Load(fixed[0]);
+    auto fourth=Load(fixed[3]);
+    const tiles::WarOrder movement{501u,locations[0],tiles::UnitType::Truck,
+        tiles::Activity::Transit,tiles::Doctrine::Exposed,100,900,0,1,1,1};
+    auto transfer=movement;
+    transfer.front_location=locations[3];
+    transfer.enter_at=1000;transfer.depart_at=1900;
+    assert(independent.AddOrder(movement)&&independent.AddOrder(transfer));
+    assert(independent.Advance(2000));
+    std::vector<tiles::PlacedUnit> early,middle,late,other;
+    assert(independent.Snapshot(locations[0],50,terrain,&early)&&early.empty());
+    assert(independent.Snapshot(locations[0],500,terrain,&middle)&&middle.size()==1);
+    assert(independent.Snapshot(locations[0],1500,terrain,&late)&&late.empty());
+    assert(independent.Snapshot(locations[3],1500,fourth,&other)&&other.size()==1);
+    assert(other[0].unit_id==middle[0].unit_id);
+    assert(!independent.Snapshot(locations[0],500,fourth,&late));
+    std::vector<uint8_t> roundtrip;
+    assert(war::Encode(independent,&roundtrip));
+    war::Campaign reopened;
+    assert(war::Decode(roundtrip.data(),roundtrip.size(),&reopened));
+    assert(reopened.LocationForTile(fixed[3],&reverse)&&reverse==locations[3]);
+    assert(reopened.Snapshot(locations[0],500,terrain,&late)&&late.size()==1);
+    assert(late[0].unit_id==middle[0].unit_id&&late[0].x==middle[0].x&&late[0].y==middle[0].y);
+    assert(reopened.current_at==2000&&reopened.tile_at_location==independent.tile_at_location);
     std::cout<<"PASS Lantern warfront history: permanent 1000-place allocation, saved seed+mapping+orders, checked exact replay, time-ordered unit movement, corrupt state rejection and unchanged terrain\n";
 }
