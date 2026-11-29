@@ -1,11 +1,80 @@
 #include "red_ledger_wholesale.h"
 #include "red_ledger_save.h"
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <iostream>
 
 using namespace reverie::redledger;
+static void Put32(uint8_t* p,uint32_t value){
+    for(unsigned i=0;i<4;++i)p[i]=static_cast<uint8_t>(value>>(8u*i));
+}
+static void Seal(uint8_t* p,size_t count) {
+    uint64_t hash=14695981039346656037ull;
+    for(size_t i=0;i<count-8;++i)hash=(hash^p[i])*1099511628211ull;
+    for(unsigned i=0;i<8;++i)p[count-8+i]=static_cast<uint8_t>(hash>>(8u*i));
+}
+static void RenovationAccounts() {
+    using save::Checkpoint;
+    save::State game;
+    const int start=game.simulation.cash_cents();
+    assert(game.market.SelectOffer(trade::kDrinks+1)); // 500 cents
+    assert(trade::BuyWholesale(&game.simulation,&game.market));
+    assert(game.renovations.buy(&game.simulation,game.market)); // 1,600 cents
+    assert(game.simulation.cash_cents()==start-2100);
+    assert(game.simulation.renovation_spend_cents()==1600);
+    assert(!game.renovations.buy(&game.simulation,game.market));
+    assert(game.renovations.tier(property::Walls)==1);
+    assert(game.simulation.renovation_spend_cents()==1600);
+    Checkpoint::Bytes original{},same{};
+    assert(Checkpoint::Encode(game,&original));
+    save::State loaded;
+    assert(Checkpoint::Decode(&loaded,original.data(),original.size())==Checkpoint::Format::Checked);
+    assert(loaded.simulation.renovation_spend_cents()==1600);
+    assert(loaded.simulation.last_ledger().renovation_spend_cents==0);
+    assert(Checkpoint::Encode(loaded,&same)&&same==original);
+    auto invalid=original;
+    Put32(invalid.data()+Checkpoint::kHeaderSize+Checkpoint::kDistrictPayloadSize,2101u);
+    Seal(invalid.data(),invalid.size());
+    assert(Checkpoint::Decode(&loaded,invalid.data(),invalid.size())==Checkpoint::Format::Invalid);
+    assert(Checkpoint::Encode(loaded,&same)&&same==original);
+
+    // Reconstruct the exact old checked envelope around the retained v6
+    // payload. Mixed history cannot be guessed even with valid checksums.
+    constexpr size_t old_size=Checkpoint::kHeaderSize+Checkpoint::kDistrictPayloadSize+8;
+    std::array<uint8_t,old_size> old{};
+    std::copy_n(original.begin(),old.size()-8,old.begin());
+    old[7]='6';Put32(old.data()+8,6u);Put32(old.data()+12,Checkpoint::kDistrictPayloadSize);
+    Seal(old.data(),old.size());
+    save::State legacy;
+    assert(Checkpoint::Decode(&legacy,old.data(),old.size())==Checkpoint::Format::Legacy);
+    assert(legacy.simulation.renovation_spend_cents()==-1);
+    assert(legacy.simulation.cash_cents()==start-2100);
+    assert(legacy.renovations.tier(property::Walls)==1);
+
+    for(auto *state:{&loaded,&legacy}){
+        while(state->simulation.patrons_remaining()){
+            assert(state->simulation.TakeCleanCup() || (state->simulation.WashOneCup()&&state->simulation.TakeCleanCup()));
+            assert(state->simulation.FillHeldCup()&&state->simulation.ServeHeldCup()
+                   &&state->simulation.CollectPayment());
+        }
+        const auto book=state->simulation.CloseDay();
+        assert(book.day==1&&book.supply_spend_cents==2100);
+        assert(book.renovation_spend_cents==(state==&legacy?-1:1600));
+        assert(book.opening_cash_cents+book.sales_cents-book.supply_spend_cents-
+               book.protection_spend_cents-book.inspection_fines_cents-book.debt_service_cents==
+               book.closing_cash_cents);
+        assert(state->simulation.renovation_spend_cents()==0);
+        assert(Checkpoint::Encode(*state,&same));
+        save::State resumed;
+        assert(Checkpoint::Decode(&resumed,same.data(),same.size())==Checkpoint::Format::Checked);
+        assert(resumed.simulation.last_ledger().renovation_spend_cents==book.renovation_spend_cents);
+        assert(resumed.simulation.last_ledger().closing_cash_cents==book.closing_cash_cents);
+    }
+    std::cout<<"PASS Red Ledger stock 500c / renovation 1600c, atomic reload and honest old-save accounts.\n";
+}
 int main() {
+    RenovationAccounts();
     Simulation sim;
     trade::Trade market;
     const int32_t cash=sim.cash_cents();

@@ -25,7 +25,8 @@ public:
     static constexpr size_t kLegacySize=Simulation::kSerializedSize+
         trade::Trade::kSerializedSize+property::Renovations::kSerializedSize;
     static constexpr size_t kPreviousPayloadSize=kLegacySize+clientele::State::kSerializedSize;
-    static constexpr size_t kPayloadSize=kPreviousPayloadSize+district::GroceryAccount::kBytes;
+    static constexpr size_t kDistrictPayloadSize=kPreviousPayloadSize+district::GroceryAccount::kBytes;
+    static constexpr size_t kPayloadSize=kDistrictPayloadSize+8;
     static constexpr size_t kHeaderSize=16;
     static constexpr size_t kBytes=kHeaderSize+kPayloadSize+8;
     using Bytes=std::array<uint8_t,kBytes>;
@@ -33,8 +34,8 @@ public:
     static bool Encode(const State& state,Bytes* out){
         if(!out)return false;
         Bytes bytes{};
-        std::memcpy(bytes.data(),"RLSTATE6",8);
-        Put32(bytes.data()+8,6u);Put32(bytes.data()+12,kPayloadSize);
+        std::memcpy(bytes.data(),"RLSTATE7",8);
+        Put32(bytes.data()+8,7u);Put32(bytes.data()+12,kPayloadSize);
         uint8_t* payload=bytes.data()+kHeaderSize;
         size_t count=0;
         if(!state.simulation.Serialize(payload,Simulation::kSerializedSize,&count)
@@ -45,6 +46,9 @@ public:
             ||!state.clientele.serialize(payload+kLegacySize,clientele::State::kSerializedSize))
             return false;
         state.district.encode(payload+kPreviousPayloadSize);
+        Put32(payload+kDistrictPayloadSize,static_cast<uint32_t>(state.simulation.renovation_spend_cents()));
+        Put32(payload+kDistrictPayloadSize+4,
+              static_cast<uint32_t>(state.simulation.last_ledger().renovation_spend_cents));
         uint64_t hash=Hash(bytes.data(),kBytes-8);
         for(size_t i=kBytes-8;i<kBytes;++i){bytes[i]=static_cast<uint8_t>(hash);hash>>=8;}
         *out=bytes;return true;
@@ -54,11 +58,13 @@ public:
         const uint8_t* payload=bytes;
         size_t size=count;
         Format format=Format::Legacy;
-        if(count==kBytes||count==kHeaderSize+kPreviousPayloadSize+8){
+        if(count==kBytes||count==kHeaderSize+kDistrictPayloadSize+8||
+           count==kHeaderSize+kPreviousPayloadSize+8){
             const bool latest=count==kBytes;
-            size=latest?kPayloadSize:kPreviousPayloadSize;
-            if(std::memcmp(bytes,latest?"RLSTATE6":"RLSTATE5",8)!=0||Get32(bytes+8)!=(latest?6u:5u)
-                ||Get32(bytes+12)!=size)return Format::Invalid;
+            const bool has_district=count==kHeaderSize+kDistrictPayloadSize+8;
+            size=latest?kPayloadSize:has_district?kDistrictPayloadSize:kPreviousPayloadSize;
+            if(std::memcmp(bytes,latest?"RLSTATE7":has_district?"RLSTATE6":"RLSTATE5",8)!=0||
+               Get32(bytes+8)!=(latest?7u:has_district?6u:5u)||Get32(bytes+12)!=size)return Format::Invalid;
             uint64_t hash=Hash(bytes,count-8);
             for(size_t i=count-8;i<count;++i){
                 if(bytes[i]!=static_cast<uint8_t>(hash))return Format::Invalid;
@@ -78,7 +84,7 @@ public:
             ||(size>=kPreviousPayloadSize&&!next.clientele.deserialize(payload+kLegacySize,
                                                    clientele::State::kSerializedSize)))
             return Format::Invalid;
-        if(size==kPayloadSize){
+        if(size>=kDistrictPayloadSize){
             if(!next.district.decode(payload+kPreviousPayloadSize,next.simulation.day()) ||
                (next.district.deliveries && (!district::GroceryAccount::improved(next.renovations) ||
                 next.clientele.services()<district::GroceryAccount::kMinimumServices)))return Format::Invalid;
@@ -86,6 +92,15 @@ public:
             // Only the last closed shift is recoverable in the older books.
             next.district.incomplete_books=next.simulation.day()>2;
             next.district.close_shift(next.simulation.last_ledger());
+        }
+        if(size==kPayloadSize){
+            const uint32_t open=Get32(payload+kDistrictPayloadSize);
+            const uint32_t closed=Get32(payload+kDistrictPayloadSize+4);
+            const auto decode=[](uint32_t v)->int32_t {
+                if(v==UINT32_MAX)return -1;
+                return v<=1000000000u?static_cast<int32_t>(v):-2;
+            };
+            if(!next.simulation.RestoreRenovationSplit(decode(open),decode(closed)))return Format::Invalid;
         }
         *output=next;return format;
     }

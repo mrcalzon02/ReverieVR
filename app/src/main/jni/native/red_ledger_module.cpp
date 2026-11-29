@@ -1892,8 +1892,13 @@ void RefreshStatusBoard(ModuleState *state) {
             if(ledger.day>0){
                 std::snprintf(rows[0],sizeof(rows[0]),"SHIFT %d ACCOUNTS / CENTS",ledger.day);
                 std::snprintf(rows[1],sizeof(rows[1]),"OPEN %d   SALES +%d",ledger.opening_cash_cents,ledger.sales_cents);
-                std::snprintf(rows[2],sizeof(rows[2]),"SUPPLIES %d   DEBT PAID %d",ledger.supply_spend_cents,ledger.debt_service_cents);
-                std::snprintf(rows[3],sizeof(rows[3]),"PROTECTION %d   FINES %d",ledger.protection_spend_cents,ledger.inspection_fines_cents);
+                if(ledger.renovation_spend_cents<0)
+                    std::snprintf(rows[2],sizeof(rows[2]),"STOCK + UPGRADES %d (OLD SAVE)",ledger.supply_spend_cents);
+                else
+                    std::snprintf(rows[2],sizeof(rows[2]),"STOCK %d   UPGRADES %d",
+                                  ledger.supply_spend_cents-ledger.renovation_spend_cents,ledger.renovation_spend_cents);
+                std::snprintf(rows[3],sizeof(rows[3]),"PROT %d  FINES %d  DEBT %d",
+                              ledger.protection_spend_cents,ledger.inspection_fines_cents,ledger.debt_service_cents);
                 std::snprintf(rows[4],sizeof(rows[4]),"CLOSE %d   SERVED %d/%d",ledger.closing_cash_cents,
                               ledger.patrons_served,ledger.patrons_served+ledger.patrons_lost);
             }else{

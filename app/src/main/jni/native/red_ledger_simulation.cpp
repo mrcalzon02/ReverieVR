@@ -750,6 +750,8 @@ bool Simulation::Deserialize(
     opening_cash_cents_ = opening_cash;
     sales_cents_ = sales;
     supply_spend_cents_ = supply_spend;
+    renovation_spend_cents_ = supply_spend ? -1 : 0;
+    ledger.renovation_spend_cents = ledger.supply_spend_cents ? -1 : 0;
     protection_spend_cents_ =
         protection_spend;
     inspection_fines_cents_ =
@@ -865,6 +867,25 @@ bool Simulation::SpendBrandedStock(int32_t faction, int32_t cents) {
 
 bool Simulation::SpendSpecialStock(int32_t cents) {
     return day_open_ && event_ != EventType::SupplyInterruption && DebitStock(cents);
+}
+
+bool Simulation::SpendRenovation(int32_t cents) {
+    if (!SpendSpecialStock(cents)) return false;
+    // If a legacy save began with mixed spend, finish this shift without
+    // guessing its split; the next full shift starts with exact books.
+    if (renovation_spend_cents_ >= 0) renovation_spend_cents_ += cents;
+    return true;
+}
+
+bool Simulation::RestoreRenovationSplit(int32_t open, int32_t closed) {
+    const auto valid=[](int32_t value, int32_t total) {
+        return value>=-1 && value<=total && (value!=-1 || total>0);
+    };
+    if (!valid(open,supply_spend_cents_) || !valid(closed,last_ledger_.supply_spend_cents))
+        return false;
+    renovation_spend_cents_=open;
+    last_ledger_.renovation_spend_cents=closed;
+    return true;
 }
 
 bool Simulation::DebitStock(int32_t cents) {
@@ -1065,6 +1086,7 @@ DayLedger Simulation::CloseDay() {
         sales_cents_;
     last_ledger_.supply_spend_cents =
         supply_spend_cents_;
+    last_ledger_.renovation_spend_cents = renovation_spend_cents_;
     last_ledger_.protection_spend_cents =
         protection_spend_cents_;
     last_ledger_.inspection_fines_cents =
@@ -1115,6 +1137,7 @@ void Simulation::OpenDay() {
         cash_cents_;
     sales_cents_ = 0;
     supply_spend_cents_ = 0;
+    renovation_spend_cents_ = 0;
     protection_spend_cents_ = 0;
     inspection_fines_cents_ = 0;
     served_today_ = 0;

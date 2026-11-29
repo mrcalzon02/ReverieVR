@@ -66,6 +66,8 @@ struct DayLedger {
     int32_t ending_dirty_cups = 0;
     int32_t reputation_delta = 0;
     int32_t pressure_delta = 0;
+    // -1 means an older checkpoint only retained the combined outflow.
+    int32_t renovation_spend_cents = 0;
 };
 
 class Simulation {
@@ -121,6 +123,9 @@ public:
     bool ApplyServicePremium(int32_t cents, int32_t reputation_points);
     bool RecordGrocerySale(int32_t cents);
     bool SpendSpecialStock(int32_t cents);
+    bool SpendRenovation(int32_t cents);
+    int32_t renovation_spend_cents() const { return renovation_spend_cents_; }
+    bool RestoreRenovationSplit(int32_t open, int32_t closed);
     bool BrandedSupplierAvailable(int32_t faction) const;
     bool SpendBrandedStock(int32_t faction, int32_t cents);
     bool CollectPayment();
@@ -161,6 +166,7 @@ private:
     int32_t opening_cash_cents_ = 0;
     int32_t sales_cents_ = 0;
     int32_t supply_spend_cents_ = 0;
+    int32_t renovation_spend_cents_ = 0;
     int32_t protection_spend_cents_ = 0;
     int32_t inspection_fines_cents_ = 0;
     int32_t served_today_ = 0;

@@ -215,3 +215,19 @@ and closing shifts, reopens the checked save, and tests all 24 offers on each
 disruption day. Blocked transactions preserve the complete serialized state;
 successful alternatives debit the displayed price and add exactly one lot.
 This is not Android/headset acceptance or completion of G01.
+
+### 2026-11-29 — Separate stock and renovation accounts (G01 slice)
+
+Successful renovations still debit the same wallet exactly once, but their
+actual paid price is now recorded separately from inventory purchases. Closing
+accounts show both categories, with protection, fines and debt as separate
+deductions. The retained aggregate remains the cash-reconciliation authority.
+
+The checked RLSTATE7 envelope adds the current and most recent closed shift's
+renovation totals, preserving the existing save slot and prior verified
+payload. RLSTATE6, RLSTATE5 and the supported older composites still load.
+An older combined nonzero outflow is displayed as combined, never guessed;
+the next complete shift gets exact categories. The host-native replay covers
+purchases, rejected upgrades, mid-shift reopen, balanced shift close, previous
+envelope import and invalid split rejection. This is not full G01 or physical
+headset acceptance.
