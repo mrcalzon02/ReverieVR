@@ -118,8 +118,20 @@ int main(){
     // between the tutorial's two anchors. Route behavior is tested above.
     transfer.activity=tiles::Activity::Hold;
     transfer.enter_at=1000;transfer.depart_at=1900;
-    assert(independent.AddOrder(movement)&&independent.AddOrder(transfer));
+    assert(independent.ScheduleFutureOrder(movement)&&independent.ScheduleFutureOrder(transfer));
     assert(independent.Advance(2000));
+    const auto orderCount=independent.orders.size();
+    auto retroactive=movement;
+    retroactive.unit_id=502u;
+    retroactive.enter_at=1900;retroactive.depart_at=2100;
+    assert(!independent.ScheduleFutureOrder(retroactive));
+    retroactive.enter_at=2000;
+    assert(!independent.ScheduleFutureOrder(retroactive));
+    assert(independent.orders.size()==orderCount);
+    auto future=retroactive;
+    future.enter_at=2001;future.depart_at=2400;
+    assert(independent.ScheduleFutureOrder(future));
+    assert(independent.orders.size()==orderCount+1u);
     std::vector<tiles::PlacedUnit> early,middle,late,other;
     assert(independent.Snapshot(locations[0],50,terrain,&early)&&early.empty());
     assert(independent.Snapshot(locations[0],500,terrain,&middle)&&middle.size()==1);
