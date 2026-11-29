@@ -207,13 +207,24 @@ static void CompareExposures(State *s,const sim::Photograph &first) {
     // Count the different region independently of the current window, and
     // demonstrate that a pin cannot alter the factual photo delta.
     const int originallyVisible=VisiblePhotoChangeCount(s);
+    const auto actualTonal=[&](){
+        return reverie::lantern::capture::LoupeTonalChanges(
+            s->photoRenderer.current,s->photoRenderer.previous,s->cropX,s->cropY);
+    };
+    const int originalTonal=actualTonal();
+    audit::Check(originalTonal>=0&&originalTonal<=64,
+                 "live developed plates provide a bounded tonal comparison");
     const auto initialPhoto=s->photo.pixels,oldPhoto=s->prior.pixels;
     const auto checkpoint=Bytes(s);
     s->photoPins[8]=uint16_t(1u<<8);
+    s->photoRenderer.Decorate(s->photoPins);
+    audit::Check(actualTonal()==originalTonal,
+                 "visible print decoration cannot alter grayscale comparison");
     audit::Check(VisiblePhotoChangeCount(s)==originallyVisible&&
                  s->photo.pixels==initialPhoto&&s->prior.pixels==oldPhoto,
                  "manual annotations cannot inflate the change count or modify either film");
     s->photoPins.fill(0);
+    s->photoRenderer.Decorate(s->photoPins);
     audit::Check(Bytes(s)==checkpoint,
                  "temporary marker inspection does not modify the stored evidence");
     s->cropX=0;s->cropY=0;
