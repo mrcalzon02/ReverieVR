@@ -3,7 +3,7 @@
 **Project ID:** `between-deliveries-red-ledger` • game • **Initial gate status: unverified pending current-source reconciliation**
 
 ## Evidence baseline
-November 16: four patrons served, accounts reconcile, 135-day debt payoff replay; full property/district/monthly story remains open.
+November 16 historical evidence: four patrons served, accounts reconcile, 135-day debt payoff replay. November 29 source reconciliation at `85e1ceaeaadf8746e32bfe9541c21b40fd51e3a8`: 24 original branded SKUs, eight five-tier renovations, storage capacity, persistent condition and six affinity histories, day-61 grocery account with seven-day orders, RLSTATE6 district receipts, 18/24 original product model bindings. Full property/district/monthly story remains open. No new gate pass is claimed by this documentation update. See [current full-scope reconciliation](../BETWEEN_DELIVERIES_FULL_SCOPE.md).
 
 ## Authority and entry points
 - `docs/project/BETWEEN_DELIVERIES_FULL_SCOPE.md`
@@ -18,7 +18,7 @@ November 16: four patrons served, accounts reconcile, 135-day debt payoff replay
 ## Ordered gates
 ### G01 — Complete real bar economy and upgrade functions
 
-**Implementation:** Implement documented stock/storage/perishability, customer affinity, supplier alternatives, day calendar, equipment/renovations and usable room controls.
+**Implementation:** First replace the fixed four-patron rotation with actual affinity-, product-, and cleanliness-driven arrivals and retention; connect fight/disorder risk and upgrades to meaningful customer mix. Preserve existing service, eight renovation tiers and two-plus-tier stock capacity. Then complete perishability, supplier reliability/alternatives, separate operating/capital accounts, calendar and monthly protection cadence. Keep washing cups; no physical housekeeping minigame.
 
 **Does it work?** Run fresh operating days with scarcity, alternative suppliers and changing demand; every paid upgrade changes real behavior. Balance accounts exactly; interruption and write retry preserve transactions once.
 
@@ -28,7 +28,7 @@ November 16: four patrons served, accounts reconcile, 135-day debt payoff replay
 
 ### G02 — Complete property, private rooms and district commerce
 
-**Implementation:** Implement authored upper floor/private activities, district routes, commerce and required original patron/room/product assets. Maintain source/license inventory.
+**Implementation:** Build outward from the existing persistent grocery account (day 61, four services, paid interior, three snack units per weekly order). Add actual upper floor/private booths, card/meeting activities, district routes and independent businesses. Complete the six missing Mozoli/Mazr drink model/texture bindings without replacing source artwork; maintain source/license inventory.
 
 **Does it work?** Every included room/location can be entered and used; required patrons/products are installed and rendered rather than primitive fallbacks; purchases and access obey state.
 
@@ -38,7 +38,7 @@ November 16: four patrons served, accounts reconcile, 135-day debt payoff replay
 
 ### G03 — Implement monthly faction story and all intended endings
 
-**Implementation:** Follow full-scope named cast, monthly prerequisites, neutrality pressure, property decisions and six faction-dependent Month Five endings. Resolve ambiguity with source canon, not invention.
+**Implementation:** Follow full-scope named cast, monthly prerequisites, neutrality pressure, property decisions and six faction-dependent Month Five endings. Preserve original script dialogue and canonical cast; connect opening-week Grigory warning and Kiril grocery receipts to Month Two, Sonia's Month Three replacement, Month Four pressure and six Month Five outcomes. Do not invent a neutral seventh ending or silently resolve tied faction outcomes.
 
 **Does it work?** Legitimate fresh campaign replays reach each specified ending, with logged prerequisite/consequence chain and preserved calendar/relationships. No debug jumps or invented neutral ending.
 
