@@ -326,8 +326,16 @@ void DrawBoard(State *s){
             Text(s,text,.99f,.034f,.79f,.91f,.96f);
         }else{
             const char *sectors[]={"RAIL APPROACH","ORCHARD","RIVER CROSSING"};
-            std::snprintf(text,sizeof(text),"%s / PHOTO CLARITY %u%%",
-                sectors[static_cast<unsigned>(s->photo.sector)],static_cast<unsigned>(s->photo.clarity));
+            // The original percentage describes the symbolic tutorial
+            // film, not actual recorded weather/optical detail. Report
+            // the real developed print size rather than fabricated clarity.
+            const char* sector=sectors[static_cast<unsigned>(s->photo.sector)];
+            if(s->photoRenderer.current.Valid())
+                std::snprintf(text,sizeof(text),"%s / %dPX PRINT",
+                    sector,s->photoRenderer.current.width);
+            else
+                std::snprintf(text,sizeof(text),"%s / LEGACY FILM",
+                    sector);
             Text(s,text,.99f,.029f,.79f,.91f,.96f);
             if(!s->hasPrior){
                 // The field reference is identical on all assignments. It describes
