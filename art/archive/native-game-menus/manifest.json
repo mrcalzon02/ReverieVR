@@ -104,9 +104,9 @@
         3,
         1
       ],
-      "bytes": 53797,
-      "eye_frame_crc32": 2581598755,
-      "sha256": "e483d6bdf743b9d817db4ef596302008bf1ce2b47cd465ff16d28084c89273fb"
+      "bytes": 57102,
+      "eye_frame_crc32": 3687477184,
+      "sha256": "5f098c578dcd14f1ec2fcf12003356e77be8cb0737e688f14437332b5196f95d"
     },
     "gumball-armada": {
       "atlas_cell": [
@@ -149,9 +149,9 @@
         2,
         1
       ],
-      "bytes": 370840,
-      "eye_frame_crc32": 3497122519,
-      "sha256": "a76e26d42a96bea805ad0047f85d5c39ba1bf017351e4cd3ff00b015ff97ee4c"
+      "bytes": 370938,
+      "eye_frame_crc32": 2956996312,
+      "sha256": "530fee1263f0774ab04ce6a4e35457f5e1edd89236c4bf2f85d4a67a5d1ba8ed"
     },
     "sitka": {
       "atlas_cell": [
