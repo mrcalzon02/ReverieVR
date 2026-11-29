@@ -1,15 +1,44 @@
 # Ministry of Intelligence: Lantern Desk — completion guide
 
-**Project ID:** `ministry-lantern-desk` • game • **Initial gate status: unverified pending current-source reconciliation**
+**Project ID:** `ministry-lantern-desk` • game • **Gate status: source reconciled; acceptance gates remain open**
 
 ## Evidence baseline
 November 16: saved loupe/evidence. November 23 source already implements fixed 512px permanent-terrain photography, weather layers and persistent pins/comparison; the 16×16 film is a legacy fallback. November 25 source increases genuine terrain capture to 1024px, normalizes world-to-pixel and GPU coordinates and distinguishes vehicle/tent footprints. Runtime and blind-recognition acceptance are pending.
 
 ## Authority and entry points
-- `docs/project/WAR_WITHOUT_END.md`
+- [Native game project pointers — RV-GAME-02 Ministry of Intelligence: Lantern Desk VR](../NATIVE_GAME_PROJECT_POINTERS.md) (the old WAR_WITHOUT_END pointer is Omega Front, not Ministry authority)
+- [LTIL permanent terrain contract](../../../data/lantern/terrain/LTIL_V1_SOURCE_OF_TRUTH.md)
 - `docs/project/INCREMENTAL_DEVELOPMENT_PLAN.md`
 - Production anchor: `app/src/main/jni/native/recon_projects_module.cpp`
 - Existing diagnostic/probe (read its documented arguments before running): `scripts/verify-recon-persistence.sh`
+
+## Translation bridge — audited 2026-11-29
+
+Baseline: main `85e1ceaeaadf8746e32bfe9541c21b40fd51e3a8`; published Phone Test #2152, source `6afb9a9ae1115e5c84154fa539a44f167c28b51e`. This is a source-grounded design/implementation roadmap, not a new runtime or acceptance claim.
+
+### Reuse and gaps
+
+- The live native board is still three sectors (Rail Approach, Orchard, River Crossing), each with two alternating authored conditions, four report choices and fixed credibility/effect deltas. `lantern_desk_simulation.cpp::ObservedCase` determines grading, and `NextSortie` toggles the visited sector. This is tutorial behavior, not autonomous war.
+- The production photo path stages registered 1024x1024 near-nadir plates from sealed permanent LTIL tiles 0237/0379/0240, scene geometry, foliage/structure occlusion, moving units and weather. `CapturedWorldPlate` uses `AuthoredStarterOrders` and two fixed timestamps. `StagePhotographicEvidence` uses fixed camera grime/noise and development tier; purchased camera progression is not wired. Preserve genuine capture, normalized loupe coordinates, immutable negatives and logged fallback behavior.
+- LTIL has exactly 1,000 permanent physical tile identities, ten packs. `lantern_warfront_state.h` implements a checked LWAR v1 campaign codec, seeded location mapping, logical clock, up to 512 timestamped orders and historical snapshots. It is not yet the live module's authoritative save/collection source. Do not reroll terrain on capture, or claim all 1,000 locations are populated.
+- The shared recon 128-byte checkpoint supports legacy versions; Lantern V4 stores a 16x16 pin bitset (up to 12), crop and sector history. Older prior exposures are reconstructed from two authored cases; persistent arbitrary historical plates, filed annotations and report settlements remain pending. Preserve legacy saves and Iron Sight isolation.
+- Production input focus/rearm, single staging outside per-eye render, native host save lifecycle, offline operation and unified APK/updater are constraints, not replacement targets.
+
+### Incremental work packages
+
+1. **T01 — live historical world adapter.** Retain existing three-sector tutorial explicitly. Wire a bounded campaign instance into the live module; assign terrain once, schedule timestamped orders independently of user reports, call Campaign::Snapshot at mission capture, and grade against that exact historical snapshot. Prove a third timestamp and fourth location without binary case cycling. Do not replace the photo renderer.
+2. **T02 — durable evidence and campaign state.** Introduce versioned transactionally consistent world, missions, photo metadata, evidence IDs, annotation and settlement records. Preserve V1–V4 legacy reads. Archive immutable developed plates or reconstruct with versioned parameters and verified identity; do not rewrite negatives when war state changes. Failed saves retain state and retry without duplicate rewards; reject corrupt/mismatched generations. Bound caches and handle LWAR order-capacity exhaustion explicitly.
+3. **T03 — operational day and asset roster.** Add compact seated assignments/briefing, asset availability and travel/collection/return, bounded work clock, debrief, explicit day rollover and durable saves. Photography count depends on actual mission outcomes, not a guaranteed puzzle quota.
+4. **T04 — knowledge and collection.** Add dated scout/commando reports, radio/analyst estimates, maps and dossiers. Evidence has provenance, quality, location uncertainty and age; player-facing projections contain no truth labels, hidden identities or clear verification plates. Keep collection uncertainty distinct from analyst confidence and institutional trust.
+5. **T05 — reports and economy.** Make report claims cite evidence and pins, distinguish absence/unreadable/unknown/unreviewed, evaluate visibility and truth, settle rewards exactly once, and add bounded upgrades. Existing four assessments survive as tutorial presets.
+6. **T06 — independent command.** AI formations and logistics advance without player reports; information affects friendly estimates and decisions rather than granting direct battlefield control. Record causal effects separately from credibility.
+7. **T07 — physical analyst desk.** Improve readable map, radio, dossier, archive and report interaction while preserving normalized ray/touchpad focus rules. Shared simulation independent of presentation; larger campaign and co-op are separate qualification scopes.
+
+### Verification and boundaries
+
+The source audit identified G01/G02 technical progress, not gate closure. November 25 record documents genuine 1024 capture, 151 ms GCC/127 ms Clang hosted capture times and registered stereo/save checks. These are not phone frame times or independent recognition proof. November 26 #2152 record documents 20/20 installed hub tests, actual native captures and integrated CI. Physical Galaxy S9/Daydream acceptance remains open. Preserve the ordered SCD gates and existing release policy; do not equate an implementation plan or a visual diagnostic with a release-blocking failure.
+
+For T01/T02, use existing recon native GCC/Clang EGL/GLES checks and Android installed-game tests; require independent world progression, fixed terrain across capture/reload, snapshot/report identity, no truth leak, one-time settlement, legacy save compatibility, corruption recovery, and shell neutral rearm. Visual changes require actual raw plates, desk/zoom and both-eye captures, with source provenance. No extra workflow, separate APK or unrelated game changes.
 
 ## Ordered gates
 ### G01 — Replace coarse reconnaissance imagery with identifiable aerial photographs
