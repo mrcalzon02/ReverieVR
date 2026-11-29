@@ -42,6 +42,34 @@ struct GrayPlate {
             pixels.size()==static_cast<size_t>(width)*static_cast<size_t>(height);
     }
 };
+// Compare the developed, unannotated prints in the normalized 8x8 loupe.
+// Four samples per axis per cell keep this bounded at 1024 sample pairs,
+// even when one registered plate is a 512px fallback and the other 1024px.
+// A tonal difference is not a target detection: weather, exposure and
+// optical quality can also change it. No classified state enters here.
+inline int LoupeTonalChanges(const GrayPlate& current,const GrayPlate& previous,
+                            int crop_x,int crop_y){
+    const auto supported=[](const GrayPlate& p){
+        return p.Valid()&&p.width==p.height&&(p.width==512||p.width==1024);
+    };
+    if(!supported(current)||!supported(previous)||
+       crop_x<0||crop_y<0||crop_x>8||crop_y>8)return -1;
+    constexpr int samples=4, threshold=16;
+    const auto pixel=[](const GrayPlate& p,int x,int y,int sx,int sy){
+        const int cell=p.width/16;
+        const int px=x*cell+(2*sx+1)*cell/8;
+        const int py=y*cell+(2*sy+1)*cell/8;
+        return int(p.pixels[static_cast<size_t>(py)*p.width+px]);
+    };
+    int changed=0;
+    for(int y=crop_y;y<crop_y+8;++y)for(int x=crop_x;x<crop_x+8;++x){
+        int total=0;
+        for(int sy=0;sy<samples;++sy)for(int sx=0;sx<samples;++sx)
+            total+=std::abs(pixel(current,x,y,sx,sy)-pixel(previous,x,y,sx,sy));
+        if(total>=threshold*samples*samples)++changed;
+    }
+    return changed;
+}
 // Masks are separate, small alpha channels; not copies of scenery.
 // Every 4096x4096 photograph gets at most five 256x256 mask channels.
 struct MaskLayers {
