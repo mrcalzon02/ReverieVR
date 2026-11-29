@@ -126,6 +126,8 @@ public:
     bool BuySupply(SupplierItem item);
     bool PayProtection();
     DayLedger CloseDay();
+    // Set the next shift's actual arrivals before any customer is handled.
+    bool SetPatronQueue(const std::array<PatronKind, 4>& queue);
 
     static const std::array<PatronDefinition, 6> &PatronCatalog();
     static const std::array<SupplierOffer, 2> &SupplierCatalog();
@@ -164,6 +166,7 @@ private:
 
     std::array<PatronKind, kPatronsPerDay> patron_queue_{};
     int32_t next_patron_index_ = 0;
+    bool custom_queue_ = false;
     DayLedger last_ledger_{};
 };
 

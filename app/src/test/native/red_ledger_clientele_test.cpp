@@ -74,5 +74,34 @@ int main(){
     for(int i=0;i<4;++i)invalid[36+i]=static_cast<uint8_t>(hash>>(i*8));
     assert(!restored.deserialize(invalid.data(),invalid.size()));
     assert(restored.services()==upgraded.services());
+    // Real service histories change demand, not merely a displayed meter.
+    trade::Trade market;
+    State loyal, rejected;
+    for(int i=0;i<24;++i) {
+        loyal.served(PatronKind::SalihorskHauler,trade::FavoriteDrink(PatronKind::SalihorskHauler),-1,0);
+        rejected.served(PatronKind::SalihorskHauler,0,-1,0);
+    }
+    assert(loyal.cleanliness()==rejected.cleanliness());
+    assert(loyal.demand(PatronKind::SalihorskHauler,market)>rejected.demand(PatronKind::SalihorskHauler,market));
+    int loyalVisits=0,rejectedVisits=0;
+    for(int day=8;day<608;++day) {
+        auto q=loyal.arrivals(day,market);
+        assert(q==loyal.arrivals(day,market));
+        unsigned seen=0;
+        for(auto k:q) {
+            unsigned bit=1u<<static_cast<unsigned>(k);
+            assert(!(seen&bit));seen|=bit;
+            loyalVisits+=(k==PatronKind::SalihorskHauler);
+        }
+        for(auto k:rejected.arrivals(day,market))rejectedVisits+=(k==PatronKind::SalihorskHauler);
+    }
+    assert(loyalVisits>rejectedVisits);
+    assert(upgraded.demand(PatronKind::NightClerk,market)>rough.demand(PatronKind::NightClerk,market));
+    std::array<uint8_t,State::kSerializedSize> demandBytes{};
+    assert(loyal.serialize(demandBytes.data(),demandBytes.size()));
+    State restoredDemand;
+    assert(restoredDemand.deserialize(demandBytes.data(),demandBytes.size()));
+    assert(loyal.arrivals(42,market)==restoredDemand.arrivals(42,market));
+    std::cout<<"PASS deterministic demand and repeat-client preference "<<loyalVisits<<" vs "<<rejectedVisits<<"\\n";
     std::cout<<"PASS Red Ledger actual patron preference, venue condition, upgrades, durable checked state\n";
 }

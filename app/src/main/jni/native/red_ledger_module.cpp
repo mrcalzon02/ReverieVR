@@ -734,6 +734,11 @@ bool ActivateWorkTarget(
                     state->renovations.tier(property::Floor)+
                     state->renovations.tier(property::Ceiling)+
                     state->renovations.tier(property::Seating));
+                // Opening week retains the authored introductory rotation.
+                // Later shifts respond to actual saved service and stock.
+                if(simulation.day()>7)
+                    simulation.SetPatronQueue(state->clientele.arrivals(
+                        simulation.day(),state->market));
             }
             break;
         }
@@ -1870,12 +1875,14 @@ void RefreshStatusBoard(ModuleState *state) {
             }
             std::snprintf(rows[5],sizeof(rows[5]),"LEDGER / FACTION ACCOUNTS");
         }else if(state->ledger_page==LedgerPage::Factions) {
-            std::snprintf(rows[2],sizeof(rows[2]),"101:%d 202:%d",
-                market.favor(0),market.favor(1));
-            std::snprintf(rows[3],sizeof(rows[3]),"303:%d 404:%d",
-                market.favor(2),market.favor(3));
-            std::snprintf(rows[4],sizeof(rows[4]),"505:%d 606:%d",
-                market.favor(4),market.favor(5));
+            // Distinguish supplier favor (F) from customer affinity (A).
+            std::snprintf(rows[1],sizeof(rows[1]),"FAVOR / AFFINITY");
+            std::snprintf(rows[2],sizeof(rows[2]),"101 %d/%d  202 %d/%d",
+                market.favor(0),state->clientele.affinity(0),market.favor(1),state->clientele.affinity(1));
+            std::snprintf(rows[3],sizeof(rows[3]),"303 %d/%d  404 %d/%d",
+                market.favor(2),state->clientele.affinity(2),market.favor(3),state->clientele.affinity(3));
+            std::snprintf(rows[4],sizeof(rows[4]),"505 %d/%d  606 %d/%d",
+                market.favor(4),state->clientele.affinity(4),market.favor(5),state->clientele.affinity(5));
             std::snprintf(rows[5],sizeof(rows[5]),"LEDGER / DISTRICT BOOK");
         }else if(state->ledger_page==LedgerPage::District){
             DistrictPage(*state,rows);

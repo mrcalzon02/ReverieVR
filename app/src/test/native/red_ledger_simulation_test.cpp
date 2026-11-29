@@ -84,6 +84,29 @@ static void RoundTripStock(const Simulation& original) {
     assert(restored.work_drink_state()==original.work_drink_state());
 }
 int main() {
+    // Preserve a non-calendar queue and its unpaid receipt across restart.
+    Simulation adaptive;
+    const std::array<PatronKind,4> queue={PatronKind::SalihorskHauler,
+        PatronKind::DirectorateCourier,PatronKind::NightClerk,PatronKind::RailWorker};
+    assert(adaptive.SetPatronQueue(queue));
+    assert(adaptive.current_patron()->kind==queue[0]);
+    assert(adaptive.TakeCleanCup()&&adaptive.FillHeldCup()&&adaptive.ServeHeldCup());
+    assert(!adaptive.SetPatronQueue(queue));
+    std::array<uint8_t,Simulation::kSerializedSize> queueBytes{};
+    size_t queueSize=0;
+    assert(adaptive.Serialize(queueBytes.data(),queueBytes.size(),&queueSize));
+    Simulation resumed;
+    assert(resumed.Deserialize(queueBytes.data(),queueSize));
+    assert(resumed.current_patron()->kind==queue[0]);
+    assert(resumed.pending_payment_cents()==310);
+    assert(resumed.CollectPayment()&&resumed.current_patron()->kind==queue[1]);
+    // Invalid packed patron IDs must not overwrite a live shift.
+    auto badQueue=queueBytes;
+    badQueue[88]|=0x38u;
+    assert(!resumed.Deserialize(badQueue.data(),queueSize));
+    assert(resumed.current_patron()->kind==queue[1]);
+    assert(!resumed.CollectPayment());
+
     static_assert(Simulation::kMaxStockUnits==100000,
                   "Purchased inventory must fit the same checked save bounds");
     Simulation nearBeer=StockLimitFixture(99993,3);

@@ -1,6 +1,7 @@
 #ifndef REVERIE_RED_LEDGER_CLIENTELE_H
 #define REVERIE_RED_LEDGER_CLIENTELE_H
 #include "red_ledger_trade.h"
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -45,6 +46,38 @@ public:
         const int tiers=total_comfort_tiers<0?0:
             total_comfort_tiers>20?20:total_comfort_tiers;
         cleanliness_=trade::ClampCleanliness(cleanliness_+tiers);
+    }
+    // Bounded daily demand: four distinct visitors, weighted without
+    // replacement. A nonzero floor keeps every supplier recoverable.
+    int demand(PatronKind patron,const trade::Trade& market) const {
+        const int f=trade::FactionFor(patron);
+        const int relation=std::max(-30,std::min(30,affinity(f)));
+        const int deficit=std::max(0,trade::EnvironmentFor(patron).cleanliness_required-cleanliness_);
+        const int stocked=(market.stock_drink(trade::FavoriteDrink(patron))>0?8:0)
+                         +(market.stock_snack(trade::FavoriteSnack(patron))>0?4:0);
+        return std::max(4,40+relation+stocked-deficit/2);
+    }
+    std::array<PatronKind,4> arrivals(int day,const trade::Trade& market) const {
+        std::array<PatronKind,4> result{};
+        std::array<int,6> weights{};
+        for(unsigned i=0;i<weights.size();++i)
+            weights[i]=demand(static_cast<PatronKind>(i),market);
+        uint32_t rng=static_cast<uint32_t>(day)*0x9e3779b9u+0x85ebca6bu;
+        if(!rng) rng=1;
+        for(auto& patron:result) {
+            int total=0;for(int w:weights)total+=w;
+            rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
+            int draw=static_cast<int>(rng%static_cast<uint32_t>(total));
+            for(unsigned i=0;i<weights.size();++i) {
+                if(draw<weights[i]) {
+                    patron=static_cast<PatronKind>(i);
+                    weights[i]=0;
+                    break;
+                }
+                draw-=weights[i];
+            }
+        }
+        return result;
     }
     bool serialize(uint8_t* out,size_t size)const{
         if(!out||size<kSerializedSize)return false;

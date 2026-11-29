@@ -4,6 +4,10 @@
 
 **Essential boundary:** `between-deliveries-red-ledger` currently implements **the opening bar slice**, NOT the entirety of *Between Deliveries*. Continue development as one economically and narratively connected survival sim, not a standalone bar minigame. The bar is the first business and control surface through which the player gradually influences the Mininska neighborhood, relationships, rooms, supply chains, and political attention. Treat world/character progression as first-class future systems, and preserve the opening bar loop without treating its limits as intended final content.
 
+## Iterative clientele slice — 2026-11-29
+
+Candidate source change: after the opening week, four distinct daily arrivals are drawn deterministically from six archetypes, using saved affinity, cleanliness tolerance and stocked favorite products. A minimum weight keeps disliked factions recoverable. The saved simulation cursor word now supports a v4 packed queue while keeping the same 160-byte layout and v3 legacy rotation reader; current-day arrivals and unpaid receipts survive reload exactly. Faction ledger displays both supplier favor and customer affinity. Numeric weights and day-eight transition are provisional balance, not author-canon. Live conflict, individual persistent names, calendar and district expansion remain open; source changes require functional/runtime verification.
+
 ## Current reconciliation — 2026-11-29 (supersedes older status descriptions)
 
 Source baseline: [85e1ceaeaadf8746e32bfe9541c21b40fd51e3a8](https://github.com/mrcalzon02/ReverieVR/commit/85e1ceaeaadf8746e32bfe9541c21b40fd51e3a8). Compared the three original Drive design documents named above, the author-confirmed October 24 core service design, the Unreal catalog, the completion guide, and production simulation/trade/clientele/renovation/district/save/renderer/music source. This is a documentation-only source audit; no new runtime or headset test was performed. Earlier dated entries below are preserved as historical checkpoints, not current acceptance claims.

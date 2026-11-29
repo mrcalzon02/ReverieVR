@@ -37,6 +37,7 @@ EventType EventForDay(int32_t day) {
 
 constexpr uint32_t kSaveMagic = 0x31534c52u;
 constexpr uint32_t kSaveVersion = 3u;
+constexpr uint32_t kQueueSaveVersion = 4u;
 
 void WriteU32(
     uint8_t *buffer,
@@ -247,7 +248,7 @@ bool Simulation::Serialize(
     WriteU32(
         buffer,
         &offset,
-        kSaveVersion
+        custom_queue_ ? kQueueSaveVersion : kSaveVersion
     );
 
     write_int(day_);
@@ -276,7 +277,13 @@ bool Simulation::Serialize(
     write_int(lost_today_);
     write_int(day_reputation_delta_);
     write_int(day_pressure_delta_);
-    write_int(next_patron_index_);
+    // V4 uses the existing cursor word: 3 cursor bits + 4 x 3 patron bits.
+    // The composite size and all other field offsets are unchanged.
+    uint32_t queue_word=static_cast<uint32_t>(next_patron_index_);
+    if(custom_queue_)
+        for(size_t i=0;i<patron_queue_.size();++i)
+            queue_word |= static_cast<uint32_t>(patron_queue_[i]) << (3u+3u*i);
+    write_int(static_cast<int32_t>(queue_word));
     write_int(
         static_cast<int32_t>(
             work_drink_state_
@@ -354,7 +361,7 @@ bool Simulation::Deserialize(
             &version
         )
         || magic != kSaveMagic
-        || version != kSaveVersion) {
+        || (version != kSaveVersion && version != kQueueSaveVersion)) {
         return false;
     }
 
@@ -466,6 +473,25 @@ bool Simulation::Deserialize(
         )
         || offset != kSerializedSize) {
         return false;
+    }
+
+    // Decode the exact saved queue before validating the pending receipt.
+    std::array<PatronKind, kPatronsPerDay> restored_queue{};
+    if(version==kQueueSaveVersion) {
+        const uint32_t packed=static_cast<uint32_t>(next_patron);
+        if(packed>>15u) return false;
+        next_patron=static_cast<int32_t>(packed&7u);
+        unsigned seen=0;
+        for(size_t i=0;i<restored_queue.size();++i) {
+            const unsigned kind=(packed>>(3u+3u*i))&7u;
+            if(kind>=kPatrons.size() || (seen&(1u<<kind))) return false;
+            seen|=1u<<kind;
+            restored_queue[i]=static_cast<PatronKind>(kind);
+        }
+    } else {
+        if(day<1) return false;
+        for(size_t i=0;i<restored_queue.size();++i)
+            restored_queue[i]=kPatrons[(static_cast<size_t>(day-1)+i)%kPatrons.size()].kind;
     }
 
     const int32_t outstanding_service =
@@ -696,14 +722,10 @@ bool Simulation::Deserialize(
     // Validate the outstanding payment against the deterministic patron
     // queue BEFORE mutating the current simulation. Failed loads are atomic.
     if (pending_payment > 0) {
-        const int32_t rotation =
-            (day - 1) % static_cast<int32_t>(kPatrons.size());
-        const int32_t queue_index =
-            (rotation + next_patron) % static_cast<int32_t>(kPatrons.size());
+        if(next_patron<0 || next_patron>=kPatronsPerDay) return false;
         const int32_t base_price =
-            kPatrons[static_cast<size_t>(queue_index)].drink_price_cents;
-        if (next_patron >= kPatronsPerDay
-            || (allow_trade_prices
+            kPatrons[static_cast<size_t>(restored_queue[static_cast<size_t>(next_patron)])].drink_price_cents;
+        if ((allow_trade_prices
                 ? (pending_payment < base_price
                    || pending_payment > base_price + 700)
                 : pending_payment != base_price)) {
@@ -745,7 +767,8 @@ bool Simulation::Deserialize(
     pending_payment_cents_ =
         pending_payment;
     last_ledger_ = ledger;
-    BuildPatronQueue();
+    patron_queue_=restored_queue;
+    custom_queue_=version==kQueueSaveVersion;
 
     return true;
 }
@@ -1073,7 +1096,22 @@ void Simulation::OpenDay() {
     BuildPatronQueue();
 }
 
+bool Simulation::SetPatronQueue(const std::array<PatronKind,4>& queue) {
+    if(!day_open_ || next_patron_index_!=0 || served_today_ || lost_today_ ||
+       pending_payment_cents_ || work_drink_state_!=DrinkState::None) return false;
+    unsigned seen=0;
+    for(auto patron:queue) {
+        const unsigned kind=static_cast<unsigned>(patron);
+        if(kind>=kPatrons.size() || (seen&(1u<<kind))) return false;
+        seen|=1u<<kind;
+    }
+    patron_queue_=queue;
+    custom_queue_=true;
+    return true;
+}
+
 void Simulation::BuildPatronQueue() {
+    custom_queue_=false;
     const int32_t rotation =
         (day_ - 1)
         % static_cast<int32_t>(
