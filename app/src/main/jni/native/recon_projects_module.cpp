@@ -14,6 +14,7 @@
 #include "lantern_nadir_scene.h"
 #include "lantern_tile_library.h"
 #include "lantern_tile_capture.h"
+#include "lantern_warfront_state.h"
 namespace sim = reverie::lantern;
 using SavedSession=reverie::recon::LanternState;
 constexpr char kId[]="ministry-lantern-desk";
@@ -51,6 +52,9 @@ struct State {
     reverie::lantern::tiles::Tile activeTile{};
     uint16_t activeTileId=reverie::lantern::tiles::kUnassigned;
     bool tilePackRejected=false;
+    // Legacy tutorial reconstructs one fixed, historical world on load.
+    // A future independent campaign will own a separately persisted instance.
+    reverie::lantern::war::Campaign tutorialWar;
 #else
     sim::ContactEvidence evidence{};
     sim::Debrief debrief{};
@@ -487,12 +491,11 @@ bool EnsureGround(State* s,sim::Sector sector){
     ReverieNativeLogV1(s->host,REVERIE_NATIVE_LOG_INFO,kId,notice);
     return true;
 }
-std::vector<tile::WarOrder> AuthoredStarterOrders(sim::Sector sector){
+std::vector<tile::WarOrder> AuthoredStarterOrders(sim::Sector sector,uint16_t location){
     // A narrow adapter for THREE already-authored Lantern tutorial cases.
     // Future persistent world war orders must replace this fixture, not
     // replace terrain. 1953 operational state is kept off the player HUD.
     std::vector<tile::WarOrder> orders;
-    const uint16_t location=static_cast<uint16_t>(sector);
     if(sector==sim::Sector::RailApproach){
         for(uint32_t i=0;i<4;++i)
             orders.push_back({1001u+i,location,
@@ -510,14 +513,30 @@ std::vector<tile::WarOrder> AuthoredStarterOrders(sim::Sector sector){
     }
     return orders;
 }
+bool EnsureTutorialWar(State* s){
+    if(!s)return false;
+    if(s->tutorialWar.started)return true;
+    reverie::lantern::war::Campaign next;
+    if(!next.Start(0x63119ad7u,0))return false;
+    for(size_t index=0;index<kInitialThreeLocations.size();++index){
+        uint16_t location=tile::kUnassigned;
+        if(!next.LocationForTile(kInitialThreeLocations[index],&location))return false;
+        for(const auto& order:AuthoredStarterOrders(static_cast<sim::Sector>(index),location))
+            if(!next.AddOrder(order))return false;
+    }
+    if(!next.Advance(2000))return false;
+    s->tutorialWar=std::move(next);
+    return true;
+}
 bool CapturedWorldPlate(State* s,sim::Sector sector,bool second,
                         reverie::lantern::capture::GrayPlate* plate){
-    if(!plate||!EnsureGround(s,sector))return false;
-    const uint16_t location=static_cast<uint16_t>(sector);
+    if(!plate||!EnsureGround(s,sector)||!EnsureTutorialWar(s))return false;
+    const unsigned location=static_cast<unsigned>(sector); // legacy lighting only
+    uint16_t historicalLocation=tile::kUnassigned;
+    if(!s->tutorialWar.LocationForTile(s->activeTile.id,&historicalLocation))return false;
     const int64_t photographedAt=second?2000:1000;
     std::vector<tile::PlacedUnit> present;
-    const auto orders=AuthoredStarterOrders(sector);
-    if(!tile::ResolveAt(s->activeTile,location,photographedAt,orders,&present))
+    if(!s->tutorialWar.Snapshot(historicalLocation,photographedAt,s->activeTile,&present))
         return false;
     tile::Celestial time{};
     time.day_of_year=112+int(location)*29;
