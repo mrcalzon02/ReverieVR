@@ -114,6 +114,7 @@ public:
 
     bool TakeCleanCup();
     bool ReturnHeldCup();
+    bool DiscardHeldDrink();
     bool FillHeldCup();
     bool FillSpecialDrink();
     bool ServeHeldCup();

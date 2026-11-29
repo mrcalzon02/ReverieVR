@@ -10,6 +10,33 @@
 #include <iostream>
 using namespace reverie::redledger;
 int main() {
+    {
+        Simulation mistaken;
+        trade::Trade stock;
+        assert(stock.SelectDrink(mistaken.beer_units()) && stock.drink()==1);
+        const int beer=mistaken.beer_units(), cups=mistaken.clean_cups();
+        const int quantity=stock.stock_drink(1), cash=mistaken.cash_cents();
+        assert(!mistaken.DiscardHeldDrink());
+        assert(mistaken.TakeCleanCup());
+        assert(!mistaken.DiscardHeldDrink());
+        assert(mistaken.FillSpecialDrink() && stock.ConsumeDrink());
+        assert(mistaken.DiscardHeldDrink());
+        assert(!mistaken.DiscardHeldDrink());
+        assert(mistaken.clean_cups()==cups && mistaken.beer_units()==beer &&
+               stock.stock_drink(1)==quantity-1 && mistaken.cash_cents()==cash &&
+               mistaken.pending_payment_cents()==0 && mistaken.patrons_remaining()==4 &&
+               mistaken.reputation()==0 && mistaken.pressure()==0);
+        save::State checkpoint{};
+        checkpoint.simulation=mistaken;checkpoint.market=stock;
+        save::Checkpoint::Bytes bytes{};
+        assert(save::Checkpoint::Encode(checkpoint,&bytes));
+        save::State restored{};
+        assert(save::Checkpoint::Decode(&restored,bytes.data(),bytes.size())
+               ==save::Checkpoint::Format::Checked);
+        assert(restored.simulation.clean_cups()==cups &&
+               restored.market.stock_drink(1)==quantity-1 &&
+               !restored.simulation.DiscardHeldDrink());
+    }
     Simulation sim;
     trade::Trade market;
     const PatronDefinition *patron=sim.current_patron();

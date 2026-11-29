@@ -193,3 +193,8 @@ Prior v4 simulation/stock/renovations payloads are accepted in the same local sl
 ### 2026-11-25 — Storage renovation capacity candidate
 
 The existing stockroom checkout now derives the allowed stock per SKU from the appropriate paid renovation: two wholesale lots at tier zero, plus one lot per tier (house lager uses the eight-unit crate and Draft tier). Both house crate controls and the branded wholesale transaction refuse an order that would exceed this capacity; the existing wallet/inventory transaction remains atomic. The status board reports on-hand and capacity. Already-owned stock above a new limit is preserved and can be sold, not deleted. Limits are provisional game balance, not original GDD quotations. No saved-state layout or asset change. The existing wholesale diagnostic exercises the paid category change for all 24 catalog products; actual runtime/Android evidence is pending. Perishability, full equipment list, separate capital accounts and broader G01 acceptance remain open.
+
+
+### 2026-11-29 — Mistaken-pour recovery (source candidate)
+
+The existing WASH station accepts a filled held cup, drains it and returns one clean cup without refunding the consumed drink. The status board advertises `SERVE / WASH TO DISCARD`. No sale, snack charge, reputation or patron advance is earned by discarding. Normal dirty-cup washing and the checked save layout are retained, including the adaptive-arrival queue. Faction integration and module save regressions cover branded loss, actual WASH input, mid-pour reload, post-discard reload and resumed service. Execution is pending; no new APK or physical headset acceptance is asserted.

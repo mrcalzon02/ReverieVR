@@ -804,6 +804,16 @@ bool Simulation::ReturnHeldCup() {
     return true;
 }
 
+// Drain and clean the held cup without refunding the poured product.
+bool Simulation::DiscardHeldDrink() {
+    if (!day_open_ || work_drink_state_ != DrinkState::FilledCup
+        || pending_payment_cents_ != 0 || clean_cups_ >= kMaxStockUnits)
+        return false;
+    ++clean_cups_;
+    work_drink_state_ = DrinkState::None;
+    return true;
+}
+
 bool Simulation::FillHeldCup() {
     if (!day_open_
         || work_drink_state_

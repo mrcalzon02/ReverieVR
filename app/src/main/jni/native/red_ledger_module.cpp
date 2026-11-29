@@ -367,9 +367,10 @@ bool IsTargetAvailable(
 
         case WorkTarget::WashStation:
             return room==trade::Room::Bar && no_payment
-                && drink_state
-                    == DrinkState::None
-                && simulation.dirty_cups() > 0;
+                && simulation.clean_cups() < Simulation::kMaxStockUnits
+                && (drink_state == DrinkState::FilledCup ||
+                    (drink_state == DrinkState::None &&
+                     simulation.dirty_cups() > 0));
 
         case WorkTarget::Ledger:
             return room==trade::Room::Living && hands_free;
@@ -691,8 +692,9 @@ bool ActivateWorkTarget(
             break;
 
         case WorkTarget::WashStation:
-            changed =
-                simulation.WashOneCup();
+            changed = simulation.work_drink_state() == DrinkState::FilledCup
+                ? simulation.DiscardHeldDrink()
+                : simulation.WashOneCup();
             break;
 
         case WorkTarget::Ledger:
@@ -1816,8 +1818,11 @@ void RefreshStatusBoard(ModuleState *state) {
             std::snprintf(rows[0],sizeof(rows[0]),"NO CUSTOMERS");
             std::snprintf(rows[1],sizeof(rows[1]),"REST IN LIVING QUARTERS");
         }
-        std::snprintf(rows[3],sizeof(rows[3]),"POUR: %s",
-            trade::kDrinkCatalog[market.drink()].name);
+        if (sim.work_drink_state()==DrinkState::FilledCup)
+            std::snprintf(rows[3],sizeof(rows[3]),"SERVE / WASH TO DISCARD");
+        else
+            std::snprintf(rows[3],sizeof(rows[3]),"POUR: %s",
+                trade::kDrinkCatalog[market.drink()].name);
         std::snprintf(rows[4],sizeof(rows[4]),"WITH: %s",
             market.snack()<0?"NONE":trade::kSnackCatalog[market.snack()].name);
         std::snprintf(rows[5],sizeof(rows[5]),

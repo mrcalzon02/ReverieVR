@@ -369,11 +369,46 @@ static void ReadPreviousBooks(const ReverieNativeHostV1 &host) {
                  state->simulation.cash_cents()==23800,"new checked books remember historical uncertainty");
     Destroy(state); audit::saves.clear();
 }
+static void PlayDiscardRecovery(const ReverieNativeHostV1 &host) {
+    audit::saves.clear();
+    auto *state=static_cast<ModuleState*>(Create(&host));
+    audit::Check(state && OnGlContextCreated(state)==1 && !state->load_blocked,"discard: opening module");
+    const int cash=state->simulation.cash_cents(), beer=state->simulation.beer_units();
+    const int cups=state->simulation.clean_cups(), patrons=state->simulation.patrons_remaining();
+    Tap(state,WorkTarget::CupStack);
+    Tap(state,WorkTarget::Tap);
+    audit::Check(state->simulation.work_drink_state()==DrinkState::FilledCup &&
+                 state->simulation.beer_units()==beer-1 &&
+                 IsTargetAvailable(state,WorkTarget::WashStation),"discard: sink available");
+    audit::Check(PrepareExit(state)==1,"discard: filled cup persisted");
+    ReleaseGlContext(state);Destroy(state);
+    state=static_cast<ModuleState*>(Create(&host));
+    audit::Check(state && OnGlContextCreated(state)==1 && !state->load_blocked &&
+                 state->simulation.work_drink_state()==DrinkState::FilledCup,"discard: restored filled cup");
+    Tap(state,WorkTarget::WashStation);
+    audit::Check(state->simulation.work_drink_state()==DrinkState::None &&
+                 state->simulation.clean_cups()==cups && state->simulation.beer_units()==beer-1 &&
+                 state->simulation.cash_cents()==cash && state->simulation.pending_payment_cents()==0 &&
+                 state->simulation.patrons_remaining()==patrons && state->clientele.services()==0 &&
+                 !IsTargetAvailable(state,WorkTarget::WashStation) &&
+                 IsTargetAvailable(state,WorkTarget::DrinkChoice),"discard: no refund, sale or duplication");
+    audit::Check(PrepareExit(state)==1,"discard: recovery saved");
+    ReleaseGlContext(state);Destroy(state);
+    state=static_cast<ModuleState*>(Create(&host));
+    audit::Check(state && OnGlContextCreated(state)==1 && !state->load_blocked &&
+                 state->simulation.work_drink_state()==DrinkState::None &&
+                 state->simulation.clean_cups()==cups && state->simulation.beer_units()==beer-1 &&
+                 state->simulation.patrons_remaining()==patrons,"discard: recovery survives relaunch");
+    Service(state);Tap(state,WorkTarget::Payment);
+    audit::Check(state->simulation.patrons_remaining()==patrons-1,"discard: normal service resumes");
+    ReleaseGlContext(state);Destroy(state);audit::saves.clear();
+}
 int main(int argc,char** argv){
     std::setvbuf(stdout,nullptr,_IONBF,0);
     audit::Check(argc==2,"capture directory argument");audit::output=argv[1];audit::GL context;auto host=audit::Host();
     ReadPreviousBooks(host);
     PlayPremiumPendingReceipt(host);
+    PlayDiscardRecovery(host);
     PlayDepletedPatronOffer(host);
     PlayOpeningShift(host);
     PlayDistrictAccount(host);
