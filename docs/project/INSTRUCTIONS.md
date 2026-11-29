@@ -33,7 +33,7 @@ ReverieVR should:
 12. make automatic quality-of-life behavior optional and locally configurable;
 13. remain buildable, understandable, testable, and recoverable.
 14. provide full native desktop ReverieVR applications for Windows, Linux and macOS, not an APK emulator, single-game port or phone companion;
-15. operate the complete Home, rooms, avatars/wardrobe, native games, classics/DOS, media, shell UI, module download/update, saving and recovery using keyboard/mouse or gamepad **without any headset**;
+15. operate the complete Home, rooms, avatars/wardrobe, native games, classics/DOS, media, shell UI, whole-application updates, saving and recovery using keyboard/mouse or gamepad **without any headset**;
 16. provide **optional** OpenXR-based PC VR, provisionally including SteamVR on supported Windows/Linux systems, without making Steam, Steamworks, an XR runtime or Android a dependency of desktop mode.
 
 ## 3. Reference interaction model
@@ -201,7 +201,7 @@ single APK install/update path separately from any optional component.
 
 ### 3.6 Project-wide native desktop and optional PC VR authority (2026-10-26)
 
-**Authorized product expansion:** develop **the entire ReverieVR shell/hub and native/content module library** as independently launchable and usable desktop applications for Windows, Linux and macOS. Desktop users must be able to enter the familiar Home environment without a headset, use keyboard/mouse or gamepads, interact with functional global menus, customize avatars, launch actual installed native and classic games, operate DOS/media systems where permitted, persist progress, and acquire/update modules through appropriately packaged platform-native delivery. Desktop hardware capacity may enable enhanced render quality, but does not permit degradation of the original Galaxy S9 / Daydream path.
+**Authorized product expansion:** develop **the entire ReverieVR shell/hub and native/content module library** as independently launchable and usable desktop applications for Windows, Linux and macOS. Desktop users must be able to enter the familiar Home environment without a headset, use keyboard/mouse or gamepads, interact with functional global menus, customize avatars, launch actual installed native and classic games, operate DOS/media systems where permitted, persist progress, and acquire/update the complete platform through appropriate native delivery, with separate user-imported content where supported. Desktop hardware capacity may enable enhanced render quality, but does not permit degradation of the original Galaxy S9 / Daydream path.
 
 Desktop products run **locally**, without running the Android APK, requiring an Android phone, shipping an inert recreation of the menus, requiring Steam/SteamVR, or depending on network connectivity for installed core features. A desktop project containing only one game or a PC-to-phone control/video bridge does **not** fulfill this directive. The existing optional Windows Laptop Link utility and RV-0246 SteamVR phone-as-headset work remain separate, independently scoped features; their prior exclusion of desktop hosting applies only inside that peripheral project and is no longer a global prohibition.
 
@@ -414,3 +414,80 @@ Planning alone is not completion.
 ## 13. Project identity
 
 The project name is **ReverieVR**. It is not an official Google, Daydream, Samsung, or Meta product. Historical names may be used factually for compatibility targets/hardware.
+
+
+## 14. Reconciled product design and continuation contract (2026-11-29)
+
+This section expands the existing stable design; it does not replace per-game design specifications, the execution ledger, or the original project direction. Resolve conflicts using the authority hierarchy in section 6. Distinguish original game requirements, current verified behavior, proposed implementation details and physical-device acceptance. Earlier established names, places and faction identities control over later conversational/transcription drift; update active data and UI labels only when the identity is established. Do not silently rewrite unrelated fictional settings.
+
+### 14.1 Product structure and user journeys
+
+ReverieVR is a complete offline-first headset and desktop environment, not one game. The product is organized around four independently usable experiences:
+
+- Setup and recovery: conventional Stage A screen, device capability/readiness, controller selection, calibration, local settings, update, diagnostics, and explicit VR entry. Controller absence must not prevent headset-only shell use.
+- Home and library: Stage B rooms and avatar, persistent shell navigation and battery/status, compact scrollable library, media/music, native apps and native classics, legally admitted DOS/emulator content, global controls and an always-reachable recovery path. Every listed item must reflect its actual registry/admission and every action must work or be honestly disabled with reason.
+- Hosted play: native module uses the host's versioned lifecycle, stereo renderer, input actions, audio, save and recovery services. Gameplay and rendering remain separate; returning to Home, graphics recreation and process restart must preserve committed progress.
+- Desktop: complete independent hub, keyboard/mouse/gamepad operation, portable saves and shared game logic/assets, with optional OpenXR on validated Windows/Linux runtimes. The Java 17 authoring workbench is useful but not a playable desktop hub. Do not turn the Android application into a thin client.
+
+**Distribution correction:** The one signed whole-application Android APK contains all approved native games and their bundled assets. The October independent-game APK/pack proposals are historical, explicitly superseded by [the October 28 decision](INDEPENDENT_NATIVE_GAME_MODULES.md). References to module downloads in older platform prose do not authorize independent Android game updates. The optional phone controller and Laptop Link remain peripheral tools. Desktop packaging decisions must preserve complete hub operation and whole-application update semantics; externally imported user content and legally permitted emulator data are distinct from bundled first-party modules.
+
+### 14.2 Drive-to-repository reconciliation
+
+The matching Drive collection is predominantly asset transfer, build and review evidence, not a second platform GDD. The maintained repository design documents remain the implementation authority. Existing asset families inform adoption, not feature-completion claims:
+
+| Drive material / earlier intention | Active interpretation | Continuation gate |
+| --- | --- | --- |
+| Native launcher, classic library, DOOM, Ken's Labyrinth and Jetpack concept mockups | Inspiration only; some depict nonexistent content, arbitrary status or obsolete per-game installation | Use actual registry and captured native/DOS UI; no placeholder launch/download buttons; follow [concept adoption](../design/LAUNCHER_CONCEPT_ARCHIVE_AND_ADOPTION.md) |
+| Android emulator captures | Actual Android 10 evidence, explicitly not a physical Galaxy S9 capture | Match build/source/device provenance; validate physical controller, optics, audio, thermal behavior separately |
+| Shared VR Horizon Panoramas v1 | Four fictional coastal horizon sets: Shingle Bay, Iron Quay, Blackcap Island, Stormwatch Point; 2:1 source and reduced runtime variants | Manifest/hash and license admission; reuse source once per context and both eyes; check seam, camera translation/rotation, horizon comfort, memory and draw cost. These assets do not establish real Sitka geography |
+| Breakwater terrain materials and unit geometry | Reusable coastal-defense art and geometry/tests; not evidence of an open-world fishing game | Native geometry/texture adoption and actual renderer evidence, then wave/campaign and headset tests |
+| Omega Front terrain and object transfers | Terrain and props support an authored tactical campaign, not an automatically complete world map | Verify namespace, asset budget, readability, tactical consequences and persisted operation outcomes |
+| Gumball Armada concept art | Reference for character/vehicle presentation, distinct from runtime assets | Preserve cast, routes/support, authored endings and control contract |
+| Between Deliveries original design, dialogue and product packaging | Full multi-month economic survival sim; the existing Red Ledger is its opening bar slice, not the entire game | Continue the source fidelity map, not an endless identical four-customer loop |
+| Build archives | Historical delivery/checkpoint artifacts | Prefer exact signed published APK and source-tag readback; do not infer current release from a folder name |
+
+No signing material, private asset payloads or proprietary third-party content belongs in public source. Archive assets must be explicitly admitted with provenance and rights; Drive presence alone is not permission to redistribute. No new asset transfer is performed by this design reconciliation.
+
+### 14.3 Native games: gameplay design and intended completion
+
+The [Native Game Project Pointers](NATIVE_GAME_PROJECT_POINTERS.md) and per-title specifications describe full scope. Their old source-only status paragraphs are historical where superseded by the [Execution State](EXECUTION_STATE.md) and [Acceptance Ledger](ACCEPTANCE_LEDGER.md). The November 26 recorded demo has 17 registered native titles in both ARM ABIs; this is a dated release baseline, not a fixed catalog size or proof every campaign is complete. Never silently reduce intended game scope to the current vertical slice.
+
+| Experience | Design contract | Next bounded gameplay completion |
+| --- | --- | --- |
+| [Sitka](SITKA.md) | Peaceful geography-grounded coastal exploration, walking, fishing, crabbing, journal and progressive equipment/hulls; no combat or punitive progression | Connect verified real shore/berth and walkable access to the existing practice fishing, Harbor office, skiff embark/steer/dock and persistent journal loop. Separate geographic inspector and fictional test range until validated |
+| [Breakwater Battery](BREAKWATER_BATTERY_VR.md) | Stationary coastal-defense combat, physical controls, campaign and equipment progression | Verify four-theater campaign, readable aiming/instruments, meaningful wave transitions, recovery and physical headset audio/input. Preserve the 366-wave replay evidence without equating replay with full campaign/device acceptance |
+| [Between Deliveries / Red Ledger](BETWEEN_DELIVERIES_FULL_SCOPE.md) | Debt-financed bar, scarcity, manual service, six suppliers, reputation, paid property upgrades, expanding neighborhood and faction-driven multi-month story | Make saved patron affinity and venue condition drive actual next-day arrivals; progress end-of-week and monthly authored consequences; retain six Month Five faction endings and broader property/neighborhood scope. No automatic simplification to an isolated bar minigame |
+| [Omega Front](OMEGA_FRONT_GRAND_CAMPAIGN.md) | Comfortable tactical tabletop and linked strategic campaign with distinct factions, finite resources, diplomacy and progression | Deliver a second verified regional operation chain with travel, supply, objectives, retreat/defeat, after-action and persistence. Preserve full campaign scale in per-title specification; no inert map nodes posing as missions |
+| [Gumball Armada](GUMBALL_ARMADA.md) | Native arcade flight/formation combat, distinct characters, routes/support and endings | Complete route and campaign transitions, support selection, loadout and end-state recovery; host ending evidence is not headset acceptance |
+| [Ministry of Intelligence / Lantern Desk](NATIVE_GAME_PROJECT_POINTERS.md) | Seated evidence/document investigation, persistent intelligence decisions and high-readable data presentation | Verify evidence comparison, source provenance, linked observations and meaningful report/consequence loop. High-resolution photographic rendering is not proof of complete gameplay |
+| [Iron Sight / Forward Detachment](NATIVE_GAME_PROJECT_POINTERS.md) | Distinct detached mechanized reconnaissance and operations game | Preserve independent module identity and bounded vertical-slice adaptation; do not collapse it into Lantern Desk or Red Ledger. Follow the owning project's approved canon, without asserting full campaign integration |
+| [Native classics](CLASSIC_NATIVE_GAMES.md), [Guess the Door](GUESS_THE_DOOR.md), [Test Chamber](TEST_CHAMBER_SHOWCASE.md) | Self-contained native games with real rules, win/loss/restart, local save and shell recovery | Exercise end states, legal actions, real input and relaunch; retain a portable author/save/play test chamber. DOS is a distinct guest-runtime library, not a native classic |
+
+### 14.4 Sitka continuation design
+
+The protected gameplay experience is a recognizable, low-stress coastal world, not a geography viewer or a combat test range. Maintain three separable data layers: verified geographic source geometry/metadata; authored playable paths/berths/interactions; game simulation/fictional economy. Geographic provenance and real-world access must be verified before representing a path or fishing spot as authentic. Game credits, catch probabilities and upgrades are simulation values; the app is not a navigation or safety instrument.
+
+Initial playable loop: explore a verified accessible shore/harbor; inspect finds and living wildlife without forcing collection; use basic fishing gear and land a catch; register observations/sell permitted in-game catches at the harbor desk; buy useful equipment or training; board the first skiff, steer and return/dock; persist vessel, journal, progression and resources. Use the three-tier vessel path in [the boat specification](SITKA_BATHYMETRY_AND_BOAT_SPEC.md); larger hulls, crabbing and additional activities are staged progression, not free early unlocks. Source-land and bathymetry uncertainty remain explicit; do not substitute fictional coastlines for missing real-data tiles. Keep tile streaming bounded and shared across both eyes, with low-cost LOD and no per-eye I/O. A proposed target of stable 30 FPS on reference hardware is a minimum gameplay goal, not a claim of VR comfort or measured performance; measure actual frame timing, tracking, heat and comfort separately under section 4.
+
+### 14.5 Shared module and interface design requirements
+
+- A compact information-dense menu with readable type, adequate targets and scroll/pagination; phone/touch and desktop support must not rely on VR-only gestures. Use consistent tabbed options for controls, display/comfort, audio and accessibility as appropriate. Preserve existing bindings on migration; expose remaps and defaults.
+- Explicit control ownership across shell, module and gesture: held selection cannot fall through from docking or menu exit to fishing/action; releasing or losing input clears held actions; no double-fire. For DOS, guest mouse capture and head-yaw control must be explicit and escapable. Chess and board games use one legal-move authority independent of overlays.
+- Save schemas are versioned, transactional and recoverable. Load old valid records; reject corruption without overwriting valid data; preserve local progress across APK upgrade, module exit, graphics/context recreation and interruption. Keep player identity, wallet, inventory and progression within the correct module namespace.
+- Use the existing native contract and shared utilities, immutable procedural geometry/atlas generation per context, shared horizon/material resources, bounded simulations and no unnecessary per-eye generation or uploads. Profile before optimizing; do not hide simulation loss behind lower update rates. Cosmetic defects are tracked and corrected by scope; functional build/launch/run or required updater failures block release under the governing release policy.
+- Visual evidence must be actual rendered frames, source-linked with device/runtime and build attribution. Concept art is not a capture, emulator is not S9, host GLES is not Android. Do not mistake a gallery image, static menu or passing isolated helper for a playable module.
+
+### 14.6 Continuation sequence and evidence
+
+Baseline for this dated reconciliation: [November 26 demo beta record](../records/2026-11-26-demo-beta.md), release phone-test-2152-1 at source 6afb9a9ae1115e5c84154fa539a44f167c28b51e. The record reports all 17 native modules packaged in both ARM ABIs, 20/20 installed Android hub checks, actual all-module GLES2 frames, ten integrated CI job successes, signed update-path verification and Breakwater's 366-wave replay. These are recorded verification results at that checkpoint, not a fresh build performed by this document edit. Verify current main and current release metadata before subsequent implementation; retain physical Galaxy S9/Daydream and A14 checks as open.
+
+Recommended next development units (planning only; execution follows the current authorization and existing execution contract):
+
+1. Protect the demo: identify current source head, registry count, signed APK/updater compatibility and save migration. Reproduce an observed functional issue before changing code. Keep current working launcher and module paths intact.
+2. Sitka first geographically grounded loop: choose one sourced shore-to-berth segment with verified geometry and access; connect office, fishing, embark/dock and save. Acceptance: no fake navigable route, no stale Select, deterministic economy/journal, actual native frames and an explicit physical-device gap.
+3. Resolve actual player-facing defects with bounded fixes: touch/phone menu usability, DOS guest mouse/exit, chess legality, billboard rotation/stereo coherence, audio/recovery. Use existing tests and real control paths; prioritize verified failures, not unbounded visual tuning.
+4. Red Ledger next-day patron simulation and authored month transition; Omega next regional operation; Breakwater remaining campaign acceptance; Gumball and classics end-state checks. Each increment is playable, saved and objectively verifiable before expanding breadth.
+5. Desktop next vertical slice: runnable non-VR Home with real input, one native module lifecycle, local save and recovery; then expand parity on Windows/Linux/macOS. Keep the existing Java authoring workbench separate. OpenXR follows baseline desktop and genuine device/runtime capability proof.
+6. Physical reference acceptance and release: on-device installation, controller input, stereoscopy, audio, thermal and sustained frame timing on S9/Daydream; A14 compatibility without overstating VR support. Use existing signed whole-APK release workflow only when authorized; do not publish a duplicate build for documentation alone.
+
+Use the existing Backlog and Acceptance Ledger for live work tracking, not this section as a competing tracker. A development handoff names the specific source commit, bounded task, expected player behavior, relevant files, test results, evidence layer, remaining blockers and next actionable repair. A discovered blocker is not the end of an iteration: identify the root cause, implement the scoped correction when authorized, and verify the result. No automatic background execution is authorized by this section.
