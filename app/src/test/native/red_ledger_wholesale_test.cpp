@@ -91,6 +91,60 @@ int main() {
         assert(capped==after);
     }
 
+    // Real day transitions: the tutorial closures remain global, then six
+    // disruptions rotate through all six branded suppliers. Every SKU
+    // belonging to a blocked supplier stays byte-for-byte unchanged;
+    // an open alternative still charges and receives exactly one lot.
+    {
+        save::State campaign{};
+        for(int day=1;day<=24;++day){
+            assert(campaign.simulation.day()==day);
+            if(day%3==0){
+                save::Checkpoint::Bytes before{};
+                assert(save::Checkpoint::Encode(campaign,&before));
+                int open_buys=0;
+                for(int sku=1;sku<trade::kOffers;++sku){
+                    save::State reopened{};
+                    assert(save::Checkpoint::Decode(&reopened,before.data(),before.size())
+                        ==save::Checkpoint::Format::Checked);
+                    assert(reopened.market.SelectOffer(sku));
+                    const bool drink=sku<trade::kDrinks;
+                    const auto &product=drink?trade::kDrinkCatalog[sku]:
+                        trade::kSnackCatalog[sku-trade::kDrinks];
+                    const int stock=drink?reopened.market.stock_drink(sku):
+                        reopened.market.stock_snack(sku-trade::kDrinks);
+                    const int cost=reopened.market.offer_cost();
+                    const int start_cash=reopened.simulation.cash_cents();
+                    const bool available=day>=9&&product.faction!=(day/3-3)%trade::kFactions;
+                    assert(reopened.simulation.BrandedSupplierAvailable(product.faction)==available);
+                    const bool expected=available&&start_cash>=cost;
+                    open_buys+=expected?1:0;
+                    save::Checkpoint::Bytes selected{},after{};
+                    assert(save::Checkpoint::Encode(reopened,&selected));
+                    assert(trade::BuyWholesale(&reopened.simulation,&reopened.market)==expected);
+                    assert(save::Checkpoint::Encode(reopened,&after));
+                    if(!expected)assert(selected==after);
+                    assert(reopened.simulation.cash_cents()==start_cash-(expected?cost:0));
+                    assert((drink?reopened.market.stock_drink(sku):
+                        reopened.market.stock_snack(sku-trade::kDrinks))==
+                        stock+(expected?product.units:0));
+                }
+                assert((open_buys>0)==(day>=9));
+                assert(!campaign.simulation.BuySupply(SupplierItem::BeerCrate));
+                assert(!campaign.simulation.BuySupply(SupplierItem::CupSet));
+            }
+            if(day%3!=0 && campaign.simulation.beer_units()<(day%3==2?8:4))
+                assert(campaign.simulation.BuySupply(SupplierItem::BeerCrate));
+            while(campaign.simulation.patrons_remaining()){
+                if(campaign.simulation.clean_cups()==0)assert(campaign.simulation.WashOneCup());
+                assert(campaign.simulation.TakeCleanCup());
+                assert(campaign.simulation.FillHeldCup());
+                assert(campaign.simulation.ServeHeldCup());
+                assert(campaign.simulation.CollectPayment());
+            }
+            assert(campaign.simulation.CloseDay().day==day);
+        }
+    }
     // Force each of 24 source products to its exact max capacity without
     // altering cash. No stock overflow or partial money debits are allowed.
     for(int offer=1;offer<trade::kOffers;++offer){

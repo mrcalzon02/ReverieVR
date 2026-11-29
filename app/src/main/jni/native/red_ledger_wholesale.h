@@ -13,7 +13,7 @@ inline bool BuyWholesale(Simulation *simulation, Trade *market, int capacity=100
     Simulation cash=*simulation;
     Trade inventory=*market;
     const int cost=market->offer_cost();
-    if(!cash.SpendSpecialStock(cost) || !inventory.AcceptStock(capacity))
+    if(!cash.SpendBrandedStock(market->offer_supplier(),cost) || !inventory.AcceptStock(capacity))
         return false;
     *simulation=cash;
     *market=inventory;

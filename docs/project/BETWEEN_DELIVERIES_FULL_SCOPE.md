@@ -198,3 +198,20 @@ The existing stockroom checkout now derives the allowed stock per SKU from the a
 ### 2026-11-29 — Mistaken-pour recovery (source candidate)
 
 The existing WASH station accepts a filled held cup, drains it and returns one clean cup without refunding the consumed drink. The status board advertises `SERVE / WASH TO DISCARD`. No sale, snack charge, reputation or patron advance is earned by discarding. Normal dirty-cup washing and the checked save layout are retained, including the adaptive-arrival queue. Faction integration and module save regressions cover branded loss, actual WASH input, mid-pour reload, post-discard reload and resumed service. Execution is pending; no new APK or physical headset acceptance is asserted.
+
+### 2026-11-29 — Branded supplier alternatives (G01 slice)
+
+Opening-week supply interruptions still block all purchases. Beginning on day
+nine, each interruption closes only one of the six branded suppliers, rotating
+in catalog order; the other suppliers remain available subject to cash and
+storage limits. The stockroom names the selected supplier and directs the
+player to another when that supplier is closed. House lager, cups and the
+existing renovation checkout retain their old disruption rules. Rotation is
+based on the saved day; no save-layout or content change is required. This is
+provisional balancing, not the final supplier lead-time and reliability system.
+
+The host-native wholesale replay crosses days 3–24 through ordinary serving
+and closing shifts, reopens the checked save, and tests all 24 offers on each
+disruption day. Blocked transactions preserve the complete serialized state;
+successful alternatives debit the displayed price and add exactly one lot.
+This is not Android/headset acceptance or completion of G01.

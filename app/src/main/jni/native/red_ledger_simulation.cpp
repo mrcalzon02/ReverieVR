@@ -1,4 +1,5 @@
 #include "red_ledger_simulation.h"
+#include "red_ledger_trade.h"
 
 #include <algorithm>
 
@@ -847,9 +848,27 @@ bool Simulation::RecordGrocerySale(int32_t cents) {
     return true;
 }
 
+bool Simulation::BrandedSupplierAvailable(int32_t faction) const {
+    if (!day_open_ || faction < 0 || faction >= trade::kFactions)
+        return false;
+    if (event_ != EventType::SupplyInterruption)
+        return true;
+    // Keep the opening-week story intact. From day 9 on, a disruption
+    // closes one branded supplier, rotating in catalog order. The saved
+    // day is the only input: reopening the save cannot reshuffle it.
+    return day_ >= 9 && faction != ((day_ / 3) - 3) % trade::kFactions;
+}
+
+bool Simulation::SpendBrandedStock(int32_t faction, int32_t cents) {
+    return BrandedSupplierAvailable(faction) && DebitStock(cents);
+}
+
 bool Simulation::SpendSpecialStock(int32_t cents) {
-    if (!day_open_ || event_ == EventType::SupplyInterruption
-        || cents <= 0 || cents > 100000
+    return day_open_ && event_ != EventType::SupplyInterruption && DebitStock(cents);
+}
+
+bool Simulation::DebitStock(int32_t cents) {
+    if (cents <= 0 || cents > 100000
         || cash_cents_ < cents || supply_spend_cents_ > 999900000)
         return false;
     cash_cents_ -= cents;

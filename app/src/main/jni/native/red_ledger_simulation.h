@@ -121,6 +121,8 @@ public:
     bool ApplyServicePremium(int32_t cents, int32_t reputation_points);
     bool RecordGrocerySale(int32_t cents);
     bool SpendSpecialStock(int32_t cents);
+    bool BrandedSupplierAvailable(int32_t faction) const;
+    bool SpendBrandedStock(int32_t faction, int32_t cents);
     bool CollectPayment();
     bool TurnAwayCurrentPatron();
     bool WashOneCup();
@@ -134,6 +136,7 @@ public:
     static const std::array<SupplierOffer, 2> &SupplierCatalog();
 
 private:
+    bool DebitStock(int32_t cents);
     static constexpr int32_t kPatronsPerDay = 4;
 
     void OpenDay();

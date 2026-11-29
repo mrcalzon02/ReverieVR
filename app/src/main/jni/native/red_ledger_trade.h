@@ -177,9 +177,12 @@ public:
             standing>=5?95:standing<=-5?110:100;
         return (base*percent+99)/100;
     }
-    const char *offer_faction() const {
-        const int owner=offer_<kDrinks?kDrinkCatalog[offer_].faction:
+    int offer_supplier() const {
+        return offer_<kDrinks?kDrinkCatalog[offer_].faction:
             kSnackCatalog[offer_-kDrinks].faction;
+    }
+    const char *offer_faction() const {
+        const int owner=offer_supplier();
         return owner>=0?kFactionNames[owner]:"INDEPENDENT";
     }
     const char *offer_name() const {

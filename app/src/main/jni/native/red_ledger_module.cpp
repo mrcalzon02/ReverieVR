@@ -288,6 +288,13 @@ bool CanOrderHouseCrate(const ModuleState &state) {
     return state.simulation.beer_units()<=state.renovations.stock_capacity(0)-8;
 }
 
+bool SelectedSupplierAvailable(const ModuleState &state) {
+    const auto &sim=state.simulation;
+    return state.market.offer()==0
+        ? sim.day_open() && sim.current_event()!=EventType::SupplyInterruption
+        : sim.BrandedSupplierAvailable(state.market.offer_supplier());
+}
+
 bool IsTargetAvailable(
     const ModuleState *state,
     WorkTarget target
@@ -322,7 +329,7 @@ bool IsTargetAvailable(
             return room==trade::Room::Stockroom && hands_free;
         case WorkTarget::StockBuy:
             return room==trade::Room::Stockroom && hands_free &&
-                simulation.current_event()!=EventType::SupplyInterruption &&
+                SelectedSupplierAvailable(*state) &&
                 (state->market.offer()==0?CanOrderHouseCrate(*state):
                     state->market.CanAcceptStock(state->renovations.stock_capacity(state->market.offer())));
         case WorkTarget::DrinkChoice:
@@ -1864,18 +1871,17 @@ void RefreshStatusBoard(ModuleState *state) {
         const bool stock_room=sku==0?
             CanOrderHouseCrate(*state):
             market.CanAcceptStock(state->renovations.stock_capacity(sku));
-        if(!stock_room)
+        if(!SelectedSupplierAvailable(*state))
+            std::snprintf(rows[4],sizeof(rows[4]),"UNAVAILABLE TODAY / TRY ANOTHER SUPPLIER");
+        else if(!stock_room)
             std::snprintf(rows[4],sizeof(rows[4]),"STOCK LIMIT  /  SELL BEFORE BUYING");
         else if(sim.cash_cents()<price)
             std::snprintf(rows[4],sizeof(rows[4]),"NEED %d MORE CENTS",
                           price-sim.cash_cents());
         else
             std::snprintf(rows[4],sizeof(rows[4]),"SELECT CARD THEN BUY");
-        if(sim.current_event()==EventType::SupplyInterruption)
-            std::snprintf(rows[5],sizeof(rows[5]),"SUPPLIER BLOCKED TODAY");
-        else
-            std::snprintf(rows[5],sizeof(rows[5]),"SUPPLY FACTION: %s",
-                market.offer_faction());
+        std::snprintf(rows[5],sizeof(rows[5]),"SUPPLY FACTION: %s",
+            market.offer_faction());
     } else {
         std::snprintf(rows[0],sizeof(rows[0]),"DAY: %d  CASH: %d",
             sim.day(),sim.cash_cents());
