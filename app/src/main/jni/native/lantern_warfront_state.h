@@ -71,6 +71,17 @@ struct Campaign {
         if(!started||!tile_id||location>=tiles::kLibrarySize)return false;
         *tile_id=tile_at_location[location];return true;
     }
+    // Reverse lookup bridges named legacy locations to the same immutable
+    // physical ground in the seeded campaign permutation. Never remap tiles
+    // to make a tutorial case fit.
+    bool LocationForTile(uint16_t tile_id,uint16_t* location)const{
+        if(!started||!location||tile_id>=tiles::kLibrarySize)return false;
+        const auto found=std::find(tile_at_location.begin(),
+                                   tile_at_location.end(),tile_id);
+        if(found==tile_at_location.end())return false;
+        *location=static_cast<uint16_t>(found-tile_at_location.begin());
+        return true;
+    }
     bool Snapshot(uint16_t location,int64_t captured_at,const tiles::Tile& tile,
                   std::vector<tiles::PlacedUnit>* output)const{
         if(!started||!output||location>=tiles::kLibrarySize||
