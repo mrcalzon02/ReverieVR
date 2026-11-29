@@ -67,6 +67,12 @@ struct Campaign {
         }
         orders.push_back(order);return true;
     }
+    // Runtime scheduling may not rewrite any already observed time.
+    // AddOrder remains the validated import/bootstrap path for saved history.
+    bool ScheduleFutureOrder(const tiles::WarOrder& order){
+        if(!started||order.enter_at<=current_at)return false;
+        return AddOrder(order);
+    }
     bool AssignedTile(uint16_t location,uint16_t* tile_id)const{
         if(!started||!tile_id||location>=tiles::kLibrarySize)return false;
         *tile_id=tile_at_location[location];return true;
