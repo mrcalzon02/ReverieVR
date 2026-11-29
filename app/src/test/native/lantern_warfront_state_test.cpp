@@ -114,6 +114,9 @@ int main(){
         tiles::Activity::Transit,tiles::Doctrine::Exposed,100,900,0,1,1,1};
     auto transfer=movement;
     transfer.front_location=locations[3];
+    // Arrival/hold avoids assuming an arbitrary fourth tile has a road
+    // between the tutorial's two anchors. Route behavior is tested above.
+    transfer.activity=tiles::Activity::Hold;
     transfer.enter_at=1000;transfer.depart_at=1900;
     assert(independent.AddOrder(movement)&&independent.AddOrder(transfer));
     assert(independent.Advance(2000));
