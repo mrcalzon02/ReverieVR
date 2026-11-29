@@ -536,7 +536,7 @@ bool EnsureTutorialWar(State* s){
         uint16_t location=tile::kUnassigned;
         if(!next.LocationForTile(kInitialThreeLocations[index],&location))return false;
         for(const auto& order:AuthoredStarterOrders(static_cast<sim::Sector>(index),location))
-            if(!next.AddOrder(order))return false;
+            if(!next.ScheduleFutureOrder(order))return false;
     }
     if(!next.Advance(2000))return false;
     s->tutorialWar=std::move(next);
