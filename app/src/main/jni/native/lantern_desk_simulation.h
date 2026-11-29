@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 
 namespace reverie { namespace recon { class Checkpoint; } }
 namespace reverie { namespace lantern {
@@ -50,6 +51,10 @@ public:
     int32_t operational_effect() const { return operational_effect_; }
 private:
     friend class reverie::recon::Checkpoint;
+    bool SettleReport(Assessment assessment, Assessment observed, ReportResult *result);
+    // Present only for a filed historical report. Neither field is a HUD fact.
+    std::optional<Assessment> filed_observed_;
+    Assessment filed_assessment_ = Assessment::NoContact;
     Phase phase_ = Phase::Briefing;
     Sector selected_ = Sector::RailApproach;
     // A filed sortie advances only its own sector when the next sortie opens.

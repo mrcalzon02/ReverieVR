@@ -33,11 +33,16 @@ public:
         b[67]=state.crop_x;b[68]=state.crop_y;
         // Lantern V4 uses existing reserved bytes; Forward remains V3.
         for(size_t row=0;row<16;++row)Put16(&b[69+row*2],state.pins[row]);
+        if(s.filed_observed_){
+            b[8]=5;
+            b[101]=static_cast<uint8_t>(*s.filed_observed_);
+            b[102]=static_cast<uint8_t>(s.filed_assessment_);
+        }
         Finish(b);*output=b;return true;
     }
     static bool Decode(LanternState* output,const uint8_t* b,size_t size){
         if(!output||!Header(b,size,0)||
-           !Padding(b,b[8]==1?65:b[8]==2?66:b[8]==3?69:101))
+           !Padding(b,b[8]==1?65:b[8]==2?66:b[8]==3?69:b[8]==4?101:103))
             return false;
         LanternState next;auto& s=next.simulation;
         s.phase_=static_cast<lantern::Phase>(b[12]);s.selected_=static_cast<lantern::Sector>(b[13]);
@@ -52,6 +57,10 @@ public:
         if(b[8]>=3){next.crop_x=b[67];next.crop_y=b[68];}
         if(b[8]>=4)
             for(size_t row=0;row<16;++row)next.pins[row]=Get16(&b[69+row*2]);
+        if(b[8]==5){
+            s.filed_observed_=static_cast<lantern::Assessment>(b[101]);
+            s.filed_assessment_=static_cast<lantern::Assessment>(b[102]);
+        }
         // V1-V3 checkpoints have no pins and remain valid unmodified.
         if(!Valid(next))return false;
         *output=next;return true;
@@ -93,6 +102,7 @@ private:
     static bool Valid(const LanternState& state){
         const auto& s=state.simulation;
         if(s.follow_up_sectors_>7||static_cast<unsigned>(s.phase_)>3||static_cast<unsigned>(s.selected_)>2)return false;
+        if(s.filed_observed_ && s.phase_!=lantern::Phase::Filed)return false;
         if(s.filed_sectors_>7 || (s.follow_up_sectors_ & ~s.filed_sectors_) ||
            state.crop_x>8 || state.crop_y>8)return false;
         const bool comparing=s.phase_==lantern::Phase::PhotoReady &&
@@ -119,6 +129,12 @@ private:
             return !s.last_report_.credibility_delta&&!s.last_report_.operational_effect;
         // A filed display retains the actual adjudicated result, not an
         // invented result that could be replayed against cumulative totals.
+        if(s.filed_observed_){
+            lantern::ReportResult result;
+            return expected.SubmitCapturedReport(s.filed_assessment_,*s.filed_observed_,&result)
+                && result.credibility_delta==s.last_report_.credibility_delta
+                && result.operational_effect==s.last_report_.operational_effect;
+        }
         for(unsigned i=0;i<4;++i){
             auto report=expected;lantern::ReportResult result;
             if(report.SubmitReport(static_cast<lantern::Assessment>(i),&result)
@@ -181,7 +197,7 @@ private:
     }
     static bool Header(const uint8_t* b,size_t size,uint8_t kind){
         if(!b||size!=kBytes||std::memcmp(b,"RECON001",8)||
-           (b[8]<1 || b[8]>(kind==0?4:3))||
+           (b[8]<1 || b[8]>(kind==0?5:3))||
            b[9]!=kind||b[10]||b[11])return false;
         uint64_t hash=Hash(b);
         for(size_t i=kBytes-8;i<kBytes;++i){if(b[i]!=static_cast<uint8_t>(hash))return false;hash>>=8;}

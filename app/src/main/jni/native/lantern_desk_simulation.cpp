@@ -88,10 +88,17 @@ const Photograph *Simulation::photo() const {
     return phase_ == Phase::PhotoReady ? &photo_ : nullptr;
 }
 bool Simulation::SubmitReport(Assessment assessment, ReportResult *result) {
-    return SubmitCapturedReport(assessment, ObservedCase(selected_, photo_follow_up()), result);
+    return SettleReport(assessment, ObservedCase(selected_, photo_follow_up()), result);
 }
 bool Simulation::SubmitCapturedReport(Assessment assessment, Assessment observed,
                                       ReportResult *result) {
+    if(!SettleReport(assessment, observed, result))return false;
+    filed_observed_=observed;
+    filed_assessment_=assessment;
+    return true;
+}
+bool Simulation::SettleReport(Assessment assessment, Assessment observed,
+                              ReportResult *result) {
     if (phase_ != Phase::PhotoReady || result == nullptr
         || static_cast<unsigned>(assessment)>static_cast<unsigned>(Assessment::BridgeDamage)
         || (observed!=Assessment::NoContact && observed!=Assessment::VehicleColumn
@@ -124,6 +131,7 @@ bool Simulation::NextSortie() {
     follow_up_sectors_ ^= SectorBit(selected_);
     phase_=Phase::Briefing;selected_=Sector::RailApproach;
     photo_=Photograph{};last_report_=ReportResult{};
+    filed_observed_.reset();filed_assessment_=Assessment::NoContact;
     return true;
 }
 const Photograph *Simulation::evidence_photo() const {

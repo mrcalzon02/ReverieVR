@@ -88,7 +88,29 @@ static void TestForwardFiledDebriefRefitCheckpointParity(){
     std::puts("PASS Iron Sight filed-debrief reload, briefing refit, next patrol parity");
 }
 
+static void TestHistoricalSettlementCheckpoint() {
+    using namespace reverie::lantern;
+    LanternState scene;
+    assert(scene.simulation.AssignRecon(Sector::RailApproach));
+    assert(scene.simulation.CompleteRecon());
+    ReportResult score;
+    assert(scene.simulation.SubmitCapturedReport(Assessment::NoContact,
+                                                Assessment::NoContact,&score));
+    auto saved=Bytes(scene);
+    assert(saved[8]==5u && score.credibility_delta==2 && score.operational_effect==1);
+    LanternState restored;
+    assert(Checkpoint::Decode(&restored,saved.data(),saved.size()));
+    assert(Bytes(restored)==saved);
+    assert(!restored.simulation.SubmitReport(Assessment::NoContact,&score));
+    auto corrupt=saved;corrupt[101]=static_cast<uint8_t>(Assessment::VehicleColumn);
+    Rehash(corrupt);
+    assert(!Checkpoint::Decode(&restored,corrupt.data(),corrupt.size()));
+    assert(Bytes(restored)==saved);
+    assert(restored.simulation.NextSortie() && Bytes(restored)[8]==4u);
+    std::puts("PASS Lantern V5 captured settlement and strict V1–V4 compatibility");
+}
 int main(){
+    TestHistoricalSettlementCheckpoint();
     assert(Bytes(LanternState{})[8]==4u);
     assert(Bytes(ForwardState{})[8]==3u);
     // Forward Detachment cannot accept Lantern's new V4 marker layout.
