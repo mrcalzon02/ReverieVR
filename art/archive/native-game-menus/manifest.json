@@ -14,9 +14,9 @@
         1,
         0
       ],
-      "bytes": 113154,
-      "eye_frame_crc32": 1191325141,
-      "sha256": "f0df68b22d4fc83bd2d477b3fc769b12135127cc1b4fa30204a0d0fdfd11a060"
+      "bytes": 113805,
+      "eye_frame_crc32": 2427420301,
+      "sha256": "9d7982f2dbfd12040e43352cd53d637181a48f12ebadfeecf09ba7cc6a5ae217"
     },
     "breakwater-battery": {
       "atlas_cell": [
@@ -104,9 +104,9 @@
         3,
         1
       ],
-      "bytes": 53732,
-      "eye_frame_crc32": 11723017,
-      "sha256": "5c14758b53869d78909c333a9286d7c1e76433510228eccf7fb5b7be63c60ba3"
+      "bytes": 53797,
+      "eye_frame_crc32": 2581598755,
+      "sha256": "e483d6bdf743b9d817db4ef596302008bf1ce2b47cd465ff16d28084c89273fb"
     },
     "gumball-armada": {
       "atlas_cell": [
@@ -149,9 +149,9 @@
         2,
         1
       ],
-      "bytes": 371077,
-      "eye_frame_crc32": 3202662294,
-      "sha256": "5dac593c9eb7f3a4bede50818e494a6cec1c60de69728302da91041c203c6d7f"
+      "bytes": 370840,
+      "eye_frame_crc32": 3497122519,
+      "sha256": "a76e26d42a96bea805ad0047f85d5c39ba1bf017351e4cd3ff00b015ff97ee4c"
     },
     "sitka": {
       "atlas_cell": [
