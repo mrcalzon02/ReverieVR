@@ -51,12 +51,10 @@ inline void AddPracticeBuilding(TerrainMesh& mesh, const PracticeBuilding& b) {
     const Color roofLight = b.office ? Color{84,107,110} : Color{126,119,104};
     const Color roofDark = b.office ? Color{61,81,88} : Color{93,87,78};
     // Paired walls and unequal slopes give the net loft its offset ridge.
-    for (float z : {-d,d}) {
-        quad({-w,0,z},{w,0,z},{w,h,z},{-w,h,z},front);
+    quad({-w,0,-d},{w,0,-d},{w,h,-d},{-w,h,-d},front);
+    quad({-w,0,-d},{-w,0,d},{-w,h,d},{-w,h,-d},side);
+    for (float z : {-d,d})
         tri({-w,h,z},{w,h,z},{ridge,peak,z},front);
-    }
-    for (float x : {-w,w})
-        quad({x,0,-d},{x,0,d},{x,h,d},{x,h,-d},side);
     const float far = d+.24f;
     // Extend the roof along the same slopes, so the overhang seats on the walls.
     for (float x : {-w,w}) {
@@ -67,27 +65,26 @@ inline void AddPracticeBuilding(TerrainMesh& mesh, const PracticeBuilding& b) {
         for (float z : {-far,far})
             quad({edge,edgeY-.11f,z},{ridge,peak-.11f,z},{ridge,peak,z},{edge,edgeY,z},trim);
     }
-    const auto facade = [&](float x0,float y0,float x1,float y1,float out,Color color) {
-        const float z = d+out;
-        quad({x0,y0,z},{x1,y0,z},{x1,y1,z},{x0,y1,z},color);
-    };
+    // Cut the paint, glass and timber into each wall plane. A 16-bit depth
+    // buffer cannot reliably separate pasted panels at the far berth.
+    struct Panel {float left,bottom,right,top; Color color;};
+    std::vector<Panel> frontPanels,sidePanels;
     if (b.office) {
-        // Side windows face the shoreline. The service hatch opens onto the
-        // existing harbor desk interaction on the promenade.
         for (float z : {-1.5f,.7f}) {
-            quad({w+.015f,.98f,z},{w+.015f,.98f,z+1.45f},
-                 {w+.015f,2.02f,z+1.45f},{w+.015f,2.02f,z},trim);
-            quad({w+.035f,1.08f,z+.1f},{w+.035f,1.08f,z+1.35f},
-                 {w+.035f,1.92f,z+1.35f},{w+.035f,1.92f,z+.1f},glass);
+            sidePanels.push_back({z,.98f,z+1.45f,2.02f,trim});
+            sidePanels.push_back({z+.1f,1.08f,z+1.35f,1.92f,glass});
         }
-        facade(-2.25f,.85f,1.03f,2.02f,.015f,trim);
-        facade(-2.14f,.96f,.92f,1.91f,.035f,glass);
-        facade(-.65f,.96f,-.56f,1.91f,.052f,trim);
-        facade(1.47f,.02f,2.37f,2.08f,.02f,wood);
-        facade(1.61f,1.21f,2.22f,1.88f,.04f,glass);
+        frontPanels = {
+            {-2.25f,.85f,1.03f,2.02f,trim},
+            {-2.14f,.96f,.92f,1.91f,glass},
+            {-.65f,.96f,-.56f,1.91f,trim},
+            {1.47f,.02f,2.37f,2.08f,wood},
+            {1.61f,1.21f,2.22f,1.88f,glass}
+        };
         quad({-2.36f,.91f,d},{1.12f,.91f,d},{1.12f,.91f,d+.43f},{-2.36f,.91f,d+.43f},trim);
         quad({-w,2.65f,d},{w,2.65f,d},{w,2.36f,d+1.36f},{-w,2.36f,d+1.36f},roofLight);
-        facade(-w,2.24f,w,2.36f,1.36f,trim);
+        quad({-w,2.24f,d+1.36f},{w,2.24f,d+1.36f},
+             {w,2.36f,d+1.36f},{-w,2.36f,d+1.36f},trim);
         for (float x : {-w+.18f,w-.18f})
             tri({x,1.88f,d+.02f},{x,2.56f,d+.02f},{x,2.37f,d+1.10f},wood);
         // A striped flotation ring can be recognized at the gangway approach.
@@ -95,7 +92,7 @@ inline void AddPracticeBuilding(TerrainMesh& mesh, const PracticeBuilding& b) {
         for (int i=0;i<sections;++i) {
             const auto ring = [&](int corner,float r) -> Point {
                 const float a = float(corner)*.78539816f;
-                return {1.89f+r*std::cos(a),1.02f+r*std::sin(a),d+.075f};
+                return {1.89f+r*std::cos(a),1.02f+r*std::sin(a),d+.16f};
             };
             quad(ring(i,.31f),ring(i+1,.31f),ring(i+1,.17f),ring(i,.17f),
                  i%2 ? trim : Color{216,107,57});
@@ -103,16 +100,49 @@ inline void AddPracticeBuilding(TerrainMesh& mesh, const PracticeBuilding& b) {
     } else {
         // Sliding timber doors, their exposed track and a louver under the
         // ridge read as a working shed from across the small practice basin.
-        facade(-2.3f,.04f,2.3f,2.75f,.025f,wood);
+        frontPanels.push_back({-2.3f,.04f,2.3f,2.75f,wood});
         for(float x : {-2.2f,-1.47f,-.74f,0.f,.74f,1.47f,2.2f})
-            facade(x-.04f,.06f,x+.04f,2.70f,.05f,{79,67,55});
-        facade(-2.58f,2.76f,2.70f,2.91f,.065f,{63,71,70});
-        for(float y : {3.22f,3.45f,3.68f})
-            facade(ridge-.64f,y,ridge+.64f,y+.10f,.025f,{52,76,76});
+            frontPanels.push_back({x-.04f,.06f,x+.04f,2.70f,{79,67,55}});
+        frontPanels.push_back({-2.58f,2.76f,2.70f,2.91f,{63,71,70}});
+        for(float y : {3.12f,3.34f,3.56f})
+            frontPanels.push_back({ridge-.64f,y,ridge+.64f,y+.10f,{52,76,76}});
         for (float z : {-2.9f,-.2f,2.5f})
-            quad({w+.02f,2.15f,z-1.f},{w+.02f,2.15f,z+1.f},
-                 {w+.02f,2.85f,z+1.f},{w+.02f,2.85f,z-1.f},glass);
+            sidePanels.push_back({z-1.f,2.15f,z+1.f,2.85f,glass});
     }
+    const auto wall = [&](bool facingFront,const std::vector<Panel>& panels) {
+        const float extent=facingFront?w:d;
+        const Color cladding=facingFront?front:side;
+        std::vector<float> rows{0.f,h};
+        for(const auto& panel:panels){
+            rows.push_back(panel.bottom); rows.push_back(panel.top);
+        }
+        std::sort(rows.begin(),rows.end());
+        rows.erase(std::unique(rows.begin(),rows.end()),rows.end());
+        for(size_t i=1;i<rows.size();++i){
+            const float low=rows[i-1],high=rows[i],y=(low+high)*.5f;
+            std::vector<float> columns{-extent,extent};
+            for(const auto& panel:panels){
+                if(y<=panel.bottom||y>=panel.top)continue;
+                columns.push_back(panel.left); columns.push_back(panel.right);
+            }
+            std::sort(columns.begin(),columns.end());
+            columns.erase(std::unique(columns.begin(),columns.end()),columns.end());
+            const auto point = [&](float along,float up) -> Point {
+                return facingFront?Point{along,up,d}:Point{w,up,along};
+            };
+            for(size_t j=1;j<columns.size();++j){
+                const float left=columns[j-1],right=columns[j],mid=(left+right)*.5f;
+                Color color=cladding;
+                for(const auto& panel:panels){
+                    if(y>panel.bottom&&y<panel.top&&mid>panel.left&&mid<panel.right)
+                        color=panel.color;
+                }
+                quad(point(left,low),point(right,low),point(right,high),point(left,high),color);
+            }
+        }
+    };
+    wall(true,frontPanels);
+    wall(false,sidePanels);
 }
 
 }} // namespace reverie::sitka

@@ -139,11 +139,25 @@ void LoadSitkaSky(State& state){
         std::copy_n(sky.rgba.data()+(y*7/8)*row_bytes,row_bytes,
                     sky.rgba.data()+y*row_bytes);
     }
-    // Continue the horizon haze below the eye line where the finite scene
-    // ends. Only the actual water mesh and land tiles provide surfaces.
+    // Fade the last cloud details into the mean horizon color; stretching
+    // individual cloud pixels down the whole dome produces vertical stripes.
+    const auto* edge=sky.rgba.data()+horizon*row_bytes;
+    std::array<unsigned,3> haze{};
+    for(unsigned x=0;x<sky.width;++x)
+        for(unsigned c=0;c<haze.size();++c)haze[c]+=edge[x*4+c];
+    for(auto& channel:haze)channel/=sky.width;
+    constexpr unsigned blend_rows=20;
+    for(unsigned y=horizon-blend_rows+1;y<=horizon;++y){
+        auto* row=sky.rgba.data()+y*row_bytes;
+        const unsigned blend=y-(horizon-blend_rows);
+        for(unsigned x=0;x<sky.width;++x){
+            for(unsigned c=0;c<haze.size();++c)
+                row[x*4+c]=uint8_t((row[x*4+c]*(blend_rows-blend)+haze[c]*blend)/blend_rows);
+            row[x*4+3]=255;
+        }
+    }
     for(unsigned y=horizon+1;y<sky.height;++y)
-        std::copy_n(sky.rgba.data()+horizon*row_bytes,row_bytes,
-                    sky.rgba.data()+y*row_bytes);
+        std::copy_n(edge,row_bytes,sky.rgba.data()+y*row_bytes);
 }
 std::string ReadText(const ReverieNativeHostV1* host,const char* path,uint32_t limit){
     uint32_t size=0u;
@@ -158,6 +172,7 @@ std::string ReadText(const ReverieNativeHostV1* host,const char* path,uint32_t l
         throw std::invalid_argument(std::string("Incomplete Sitka asset: ")+path);
     return std::string(bytes.begin(),bytes.end());
 }
+#if defined(REVERIE_SITKA_INTEGRATION_RANGE)
 // The geographic building layer is optional, even when the separately
 // licensed municipal dock and NOAA land tiles are present.
 void LoadCrescentBuildings(State& state){
@@ -180,6 +195,7 @@ void LoadCrescentBuildings(State& state){
         Log(state.host,error.what());
     }
 }
+#endif
 // The shell owns isolated module save slots; no raw filesystem access.
 int ReadFishingSave(void* user,std::string& content) {
     auto* state=static_cast<State*>(user);
