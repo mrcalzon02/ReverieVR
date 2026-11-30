@@ -1,9 +1,11 @@
 # Sitka — completion guide
 
-**Project ID:** `sitka` • game • **Initial gate status: unverified pending current-source reconciliation**
+**Project ID:** `sitka` • game • **G01 partially verified on Crescent Harbor Float 2**
 
 ## Evidence baseline
-Registered 17th native module; survey over NOAA/USGS data and separate fictional practice bay support shore discoveries and gear. Actual walkable harbor/boating route not yet proven.
+Sitka runs inside the ReverieVR native games launcher. Crescent Harbor has a 124.498 m walking route along municipal dock footprints. The player can take a four-stop delivery, cast at the mapped sounding, save midway and return. The deck-height view shows nine moored boats and the mapped buildings inland. Shingle Bay is the fictional location for the working harbor office and player-controlled boats.
+
+G01 remains open for a continuous, grounded route from the geographic berth to an actual harbor office and shore fishing location. The slope of the gangway and vertical faces along the water are authored to fit the game terrain. The chart and elevation sources have separate vertical references. [Geometry, source records and controls](../../../data/sitka/geography/crescent-harbor/README.md)
 
 ## Authority and entry points
 - `docs/project/SITKA.md`

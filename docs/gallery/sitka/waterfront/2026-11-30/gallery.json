@@ -1,0 +1,90 @@
+{
+  "format": "reverievr-development-gallery-v1",
+  "title": "Sitka waterfront and boat development",
+  "source_commit": "e73c7eacc504ab664d786cca4eed353000e61de3",
+  "source_kind": "Desktop Mesa GLES rendering of the production Sitka native module and its real hull generator. The contact sheets use left-eye crops.",
+  "license": "Project-origin buildings, boat meshes and horizon art. Municipal City and Borough of Sitka, NOAA ENC and USGS 3DEP geographic data. Building outlines and tagged heights \u00a9 OpenStreetMap contributors (ODbL 1.0). Lato font under SIL OFL.",
+  "assets": [
+    {
+      "file": "crescent-overview-stereo.png",
+      "bytes": 58608,
+      "sha256": "8ab7fc4e30686c6839a68e57ec999b83727e03674bbdb29d0dc39e5db09004bc",
+      "size": [
+        1472,
+        480
+      ]
+    },
+    {
+      "file": "crescent-trawler-stereo.png",
+      "bytes": 106088,
+      "sha256": "976ac0d3fa920bda93bf97aafbca10866025e0eda4b04d9ffada2eb30987c230",
+      "size": [
+        1472,
+        480
+      ]
+    },
+    {
+      "file": "crescent-waterfront-stereo.png",
+      "bytes": 129411,
+      "sha256": "825526923d6f58a36b8ee7a375fc5ad93b5b5ddef0f7de3dcd9062746be089f1",
+      "size": [
+        1472,
+        480
+      ]
+    },
+    {
+      "file": "hulls-stereo.png",
+      "bytes": 87856,
+      "sha256": "7680358cd43e33762b17cf17c897340f7860ac18790fc82a1fa045133900fd20",
+      "size": [
+        1472,
+        1920
+      ]
+    },
+    {
+      "file": "practice-berth-stereo.png",
+      "bytes": 24711,
+      "sha256": "92e116f2f73235afb6643003079d2125f678f16d7698b3a5c02b442c77802e65",
+      "size": [
+        1472,
+        480
+      ]
+    },
+    {
+      "file": "practice-office-stereo.png",
+      "bytes": 61980,
+      "sha256": "9fd5b20bc0772cbc0ebbd4654ca4fff9edfbb5049b4ef4a1798dcd5e6fed6522",
+      "size": [
+        1472,
+        480
+      ]
+    },
+    {
+      "file": "sitka-boats.png",
+      "bytes": 192618,
+      "sha256": "1981dbd3ad3ac2a51792675b399c104a26a143426557b57754fc68272b7a09dc",
+      "size": [
+        1236,
+        906
+      ]
+    },
+    {
+      "file": "sitka-waterfront.png",
+      "bytes": 563629,
+      "sha256": "c73a9003a8d247c5a05fa596f91df7e7ee286f3f4548d0b9f00d7c5474b87582",
+      "size": [
+        1236,
+        1353
+      ]
+    },
+    {
+      "file": "survey-stereo.png",
+      "bytes": 152824,
+      "sha256": "40a5418b194f695fc9d8c999bf159ece1c4c818ce3de3e48223915f92dd53aed",
+      "size": [
+        1472,
+        480
+      ]
+    }
+  ]
+}

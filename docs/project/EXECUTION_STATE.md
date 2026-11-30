@@ -1,3 +1,7 @@
+## November 30, 2026 · Sitka waterfront development checkpoint
+
+Sitka now renders four playable hull forms, nine vessels at mapped Crescent Harbor slips, nine Lincoln Street buildings and an inclined gangway joining Float 2 to the bank. Shingle Bay adds a docked player boat, an office and a net shed. The deck-height and overview cameras share the same walking position. [Gameplay source](https://github.com/mrcalzon02/ReverieVR/commit/e73c7eacc504ab664d786cca4eed353000e61de3) · [Stereo gallery](../gallery/sitka/waterfront/2026-11-30/README.md) · [Acceptance and next geographic route](scd/sitka.md)
+
 ## November 26, 2026 · Demo beta published and updater verified
 
 **[Phone Test #2152](https://github.com/mrcalzon02/ReverieVR/releases/tag/phone-test-2152-1)

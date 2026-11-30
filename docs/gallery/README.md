@@ -10,3 +10,5 @@ Generated project artwork, screenshots, turntables and other visual review mater
 - [Sitka real USGS/NOAA native terrain GLES2 preview](sitka/geography/2026-11-13/README.md) — \`sitka/geography/2026-11-13\`
 
 - [Native games playability audit and 17 gameplay captures](native-games/2026-11-16/README.md)
+
+- [Sitka waterfront, harbor fleet and four playable hulls](sitka/waterfront/2026-11-30/README.md)
