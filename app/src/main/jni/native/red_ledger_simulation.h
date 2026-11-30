@@ -124,7 +124,7 @@ public:
     bool ApplyServiceDisorder();
     bool RecordGrocerySale(int32_t cents);
     bool SpendSpecialStock(int32_t cents);
-    bool SpendRenovation(int32_t cents);
+    bool SpendRenovation(int32_t cents,int32_t faction=-1);
     int32_t renovation_spend_cents() const { return renovation_spend_cents_; }
     bool RestoreRenovationSplit(int32_t open, int32_t closed);
     bool BrandedSupplierAvailable(int32_t faction) const;

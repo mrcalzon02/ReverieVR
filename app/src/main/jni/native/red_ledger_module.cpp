@@ -382,9 +382,16 @@ bool IsTargetAvailable(
         case WorkTarget::Ledger:
             return room==trade::Room::Living && hands_free;
         case WorkTarget::UpgradeNext:
-        case WorkTarget::UpgradeBuy:
             return room==trade::Room::Living && hands_free &&
-                   (state->ledger_page!=LedgerPage::District || simulation.day()>=state->grocery.next_day());
+                   (state->ledger_page==LedgerPage::Renovations ||
+                   (state->ledger_page==LedgerPage::District && simulation.day()>=state->grocery.next_day()));
+        case WorkTarget::UpgradeBuy:
+            if(room!=trade::Room::Living||!hands_free)return false;
+            if(state->ledger_page==LedgerPage::District)return simulation.day()>=state->grocery.next_day();
+            return state->ledger_page==LedgerPage::Renovations &&
+                   state->renovations.tier(state->renovations.category())<5 &&
+                   SelectedSupplierAvailable(*state) &&
+                   simulation.cash_cents()>=state->renovations.cost(state->market);
 
         case WorkTarget::BeerOrder:
             return room==trade::Room::Stockroom && hands_free &&
@@ -1949,10 +1956,17 @@ void RefreshStatusBoard(ModuleState *state) {
             std::snprintf(rows[3],sizeof(rows[3]),
                 tier==5?"FULLY IMPROVED":"NEXT TIER COST: %d",
                 state->renovations.cost(market));
-            std::snprintf(rows[4],sizeof(rows[4]),"VENDOR: %s",
-                market.offer_faction());
-            std::snprintf(rows[5],sizeof(rows[5]),
-                "LEFT: CATEGORY  RIGHT: BUY  LEDGER: ACCOUNTS");
+            std::snprintf(rows[4],sizeof(rows[4]),"VENDOR: %s%s",
+                market.offer_faction(),SelectedSupplierAvailable(*state)?"":" / CLOSED");
+            if(tier==5)
+                std::snprintf(rows[5],sizeof(rows[5]),"LEFT: NEXT CATEGORY / LEDGER: ACCOUNTS");
+            else if(!SelectedSupplierAvailable(*state))
+                std::snprintf(rows[5],sizeof(rows[5]),"SELECT AN OPEN VENDOR IN STOCKROOM");
+            else if(sim.cash_cents()<state->renovations.cost(market))
+                std::snprintf(rows[5],sizeof(rows[5]),"NEED %d MORE CENTS / LEFT: CATEGORY",
+                    state->renovations.cost(market)-sim.cash_cents());
+            else
+                std::snprintf(rows[5],sizeof(rows[5]),"LEFT: CATEGORY  RIGHT: BUY  LEDGER: ACCOUNTS");
         }
     }
     size_t count=0u;

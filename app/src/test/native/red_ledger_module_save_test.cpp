@@ -244,7 +244,13 @@ static void PlayOpeningShift(const ReverieNativeHostV1 &host){
     audit::Check(state->ledger_page==LedgerPage::Accounts&&state->simulation.last_ledger().sales_cents==sales,
                 "last closed accounts accessible after restart");
     audit::Capture(RenderEye,state,"red-ledger-closed-shift",1.2f,-.12f);
+    audit::Check(!IsTargetAvailable(state,WorkTarget::UpgradeBuy)&&
+                 !ActivateWorkTarget(state,WorkTarget::UpgradeBuy)&&state->simulation.cash_cents()==closing,
+                 "read-only accounts cannot spend cash on hidden upgrades");
     Tap(state,WorkTarget::Ledger);audit::Check(state->ledger_page==LedgerPage::Factions,"read faction accounts");
+    audit::Check(!IsTargetAvailable(state,WorkTarget::UpgradeBuy)&&
+                 !ActivateWorkTarget(state,WorkTarget::UpgradeBuy)&&state->simulation.cash_cents()==closing,
+                 "read-only faction ledger cannot spend cash on hidden upgrades");
     Tap(state,WorkTarget::Ledger);audit::Check(state->ledger_page==LedgerPage::District,"read district record");
     Tap(state,WorkTarget::Ledger);audit::Check(state->ledger_page==LedgerPage::Renovations,"return to renovations");
     std::printf("PASS_RED_SHIFT open=%d supplies=%d sales=%d close=%d served=4\n",opening,cost,sales,closing);

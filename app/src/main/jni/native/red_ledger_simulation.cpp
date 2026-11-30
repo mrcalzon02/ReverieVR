@@ -869,8 +869,11 @@ bool Simulation::SpendSpecialStock(int32_t cents) {
     return day_open_ && event_ != EventType::SupplyInterruption && DebitStock(cents);
 }
 
-bool Simulation::SpendRenovation(int32_t cents) {
-    if (!SpendSpecialStock(cents)) return false;
+bool Simulation::SpendRenovation(int32_t cents,int32_t faction) {
+    // Named contractors obey the same individual supply availability as
+    // their faction's merchandise; independent purchases retain the old rule.
+    if(faction<-1||faction>=trade::kFactions)return false;
+    if (!(faction<0?SpendSpecialStock(cents):SpendBrandedStock(faction,cents))) return false;
     // If a legacy save began with mixed spend, finish this shift without
     // guessing its split; the next full shift starts with exact books.
     if (renovation_spend_cents_ >= 0) renovation_spend_cents_ += cents;

@@ -39,7 +39,7 @@ public:
     bool buy(Simulation* simulation,const trade::Trade& market){
         if(!simulation||tier(selected_)>=5)return false;
         Simulation staged=*simulation;
-        if(!staged.SpendRenovation(cost(market)))return false;
+        if(!staged.SpendRenovation(cost(market),market.offer_supplier()))return false;
         *simulation=staged;
         ++tiers_[selected_];
         return true;

@@ -198,6 +198,26 @@ int main() {
                         reopened.market.stock_snack(sku-trade::kDrinks))==
                         stock+(expected?product.units:0));
                 }
+                // Contractor purchases must respect the same faction
+                // closures and preserve the exact capital ledger.
+                for(int faction=0;faction<trade::kFactions;++faction){
+                    save::State contractor{};
+                    assert(save::Checkpoint::Decode(&contractor,before.data(),before.size())
+                        ==save::Checkpoint::Format::Checked);
+                    assert(contractor.market.SelectOffer(1+faction*3));
+                    const int cost=contractor.renovations.cost(contractor.market);
+                    const int cash=contractor.simulation.cash_cents();
+                    const int capital=contractor.simulation.renovation_spend_cents();
+                    const bool expected=contractor.simulation.BrandedSupplierAvailable(faction)&&cash>=cost;
+                    save::Checkpoint::Bytes selected{},after{};
+                    assert(save::Checkpoint::Encode(contractor,&selected));
+                    assert(contractor.renovations.buy(&contractor.simulation,contractor.market)==expected);
+                    assert(save::Checkpoint::Encode(contractor,&after));
+                    if(!expected)assert(selected==after);
+                    assert(contractor.simulation.cash_cents()==cash-(expected?cost:0));
+                    assert(contractor.simulation.renovation_spend_cents()==capital+(expected?cost:0));
+                    assert(contractor.renovations.tier(property::Walls)==(expected?1:0));
+                }
                 assert((open_buys>0)==(day>=9));
                 assert(!campaign.simulation.BuySupply(SupplierItem::BeerCrate));
                 assert(!campaign.simulation.BuySupply(SupplierItem::CupSet));
