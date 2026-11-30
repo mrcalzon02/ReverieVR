@@ -34,6 +34,7 @@ inline uint32_t MaximumBytes(const char *id,const char *path){
             {"sitka/coast/terrain.sitkam",10000000u},
             {"sitka/coast/index.txt",16384u},
             {"sitka/coast/crescent-deck.sitkam",131072u},
+            {"sitka/coast/crescent-buildings.sitkash",8192u},
             {"sitka/lighting/sitka.properties",4096u},
             {"sitka/weather/sitka.properties",4096u},
             {"sitka/water/sitka.water",2000000u},

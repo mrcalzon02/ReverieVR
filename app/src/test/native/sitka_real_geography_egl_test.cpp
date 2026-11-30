@@ -5,6 +5,7 @@
 // non-geographic fallback when no legacy single-terrain asset exists.
 #define REVERIE_SITKA_INTEGRATION_RANGE 1
 #include "../../main/jni/native/sitka_terrain_module.cpp"
+#include "../../main/jni/native/reverie_native_asset_scope.h"
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
 #include <array>
@@ -19,6 +20,7 @@
 
 namespace {
 std::string asset_root;
+bool corrupt_buildings=false;
 std::string ReadFile(const std::string& path) {
     std::ifstream f(path,std::ios::binary);
     if(!f)return {};
@@ -37,6 +39,8 @@ int32_t Asset(const char* name,void* bytes,uint32_t capacity,uint32_t* actual){
         return REVERIE_NATIVE_SAVE_NOT_FOUND;
     std::string source=ReadFile(asset_root+"/"+name);
     if(source.empty())return REVERIE_NATIVE_SAVE_NOT_FOUND;
+    if(source.size()>reverie::native::assets::MaximumBytes("sitka",name))return REVERIE_NATIVE_SAVE_ERROR;
+    if(corrupt_buildings&&std::string(name)=="sitka/coast/crescent-buildings.sitkash")source[0]^=1;
     *actual=static_cast<uint32_t>(source.size());
     if(!bytes||capacity<source.size())return REVERIE_NATIVE_SAVE_BUFFER_TOO_SMALL;
     std::memcpy(bytes,source.data(),source.size());
@@ -110,6 +114,7 @@ int main(int argc,char** argv){
         Destroy(state);
         return 4;
     }
+    assert(state->crescent_buildings);
     assert(state->geo_tiles->registered_count()==16u);
     assert(!state->geo_view);
     for(const auto& station:reverie::sitka::kSurveyRoute){
@@ -274,6 +279,15 @@ int main(int argc,char** argv){
     input.pointer_direction[2]=-1.f;
     input.secondary_down=1;input.move_x=-1;Update(state,&input);Update(state,&input);
     assert(OnCrescent(*state));
+    // The game camera and gangway markings use the plane of the actual
+    // staged municipal top. The bank at the pickup is ~2.46 m in this frame.
+    const auto& municipal=state->crescent_deck.vertices;
+    for(size_t i=0;i<4u;++i){
+        const auto& corner=municipal[i];
+        assert(std::abs(corner.y-(.85f+reverie::sitka::CrescentRampRise({corner.x,corner.z})))<.0001f);
+    }
+    assert(.85f+reverie::sitka::CrescentRampRise(reverie::sitka::kCrescentWalk.front())>2.46f);
+    assert(reverie::sitka::CrescentRampRise(reverie::sitka::kCrescentWalk.back())==0.f);
     input.secondary_down=0;input.move_x=0;
     auto step=[&](float axis){input.move_y=axis;Update(state,&input);};
     auto select=[&]{input.primary_down=1;step(0);step(0);input.primary_down=0;step(0);};
@@ -378,6 +392,10 @@ int main(int argc,char** argv){
     select();assert(state->fishing.fishing.journal.fish_inventory[species]==0);
     assert(state->fishing.fishing.journal.credits==235u+kFishCreditAwards[species]);
     assert(PrepareExit(state));Destroy(state);
+    corrupt_buildings=true;
+    state=static_cast<State*>(Create(&host));
+    assert(state&&!state->crescent_buildings&&!state->crescent_deck.indices.empty());
+    Destroy(state);
     std::cout<<"PASS real 3.9 m Float 2 cast -> "<<kFishNames[species]<<" -> restored creel -> "
              <<kFishCreditAwards[species]<<" CR at office; cancellation, held hook, reel and failed save.\n";
     std::cout<<"PASS Crescent gangway -> berth 2-4 -> berth 2-10 -> gangway: "

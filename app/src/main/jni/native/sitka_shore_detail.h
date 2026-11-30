@@ -47,7 +47,7 @@ inline void ShorePolygonDetail(TerrainMesh& mesh,const ShoreFeature& f,
     const size_t floors=std::min<size_t>(3u,std::max<size_t>(1u,
         static_cast<size_t>(f.height/3.2f)));
     const auto glass=std::array<uint8_t,3>{31,53,62};
-    size_t windows=0u;
+    const auto allocation=ShoreWindowAllocation(f,floors);
     size_t longest_edge=0u;
     float longest=0.f;
     for(size_t i=0;i<f.footprint.size();++i){
@@ -58,13 +58,12 @@ inline void ShorePolygonDetail(TerrainMesh& mesh,const ShoreFeature& f,
         if(len<3.f)continue;
         const float ex=dx/len,ez=dz/len;
         const float nx=orient*ez,nz=-orient*ex;
-        const size_t slots=std::min<size_t>(6u,
-            static_cast<size_t>((len-1.2f)/2.6f));
-        for(size_t level=0;level<floors&&windows<16u;++level){
+        for(size_t level=0;level<floors;++level){
+            const size_t slots=allocation[i]/floors+(level<allocation[i]%floors);
             const float y=f.base+f.height*(.28f+(.48f*float(level)+.02f)/float(floors));
             const float top=std::min(f.base+f.height-.24f,y+.76f);
             if(top-y<.35f)continue;
-            for(size_t j=0;j<slots&&windows<16u;++j){
+            for(size_t j=0;j<slots;++j){
                 const float t=(float(j)+.5f)*len/float(slots);
                 const float cx=a.x+ex*t+nx*.027f;
                 const float cz=a.z+ez*t+nz*.027f;
@@ -74,7 +73,6 @@ inline void ShorePolygonDetail(TerrainMesh& mesh,const ShoreFeature& f,
                 };
                 ShoreDetailQuad(mesh,budget,{p(-half,y),p(half,y),
                                             p(half,top),p(-half,top)},glass);
-                ++windows;
                 ++counts.windows;
             }
         }

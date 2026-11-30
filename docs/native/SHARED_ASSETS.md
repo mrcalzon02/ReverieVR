@@ -6,6 +6,12 @@
 
 The registered Sitka module can read `sitka/coast/crescent-deck.sitkam` through one exact private asset grant, capped at 131,072 bytes. The signed package stages its SHA-256-checked mesh alongside the 16 NOAA/USGS tiles. The horizontal dock footprints come from the City and Borough of Sitka. Nine game vessels use municipal slip positions. Their fittings, mooring lines, cargo activity, deck height and water treatment are authored game content. [Crescent Harbor source and route](../../data/sitka/geography/crescent-harbor/README.md)
 
+Crescent's separate `sitka/coast/crescent-buildings.sitkash` grant is private
+to Sitka and capped at 8,192 bytes. The APK includes the independently licensed
+building database and its notice. Native startup checks the database CRC before
+adding it to the static dock render mesh. Missing or damaged building data
+leaves the municipal walking deck usable.
+
 ## Current runtime contract
 
 - The single ReverieVR APK packages each common file **once**. The host's existing read-only `read_asset` callback resolves it from verified game content or APK baseline; module access is explicitly allowlisted in `reverie_native_shared_asset_catalog.h`. Game IDs outside that opt-in list receive zero access. No new ABI, Java permission, remote endpoint, second APK or dynamic library loader.

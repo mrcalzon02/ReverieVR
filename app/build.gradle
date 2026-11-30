@@ -185,7 +185,10 @@ def stageSitkaGeographyAssets = tasks.register(
     sourceFiles.from(rootProject.fileTree(
         "data/sitka/geography/generated/noaa-enc-chart-land-v1"))
     sourceFiles.from(rootProject.file("data/sitka/geography/crescent-harbor/crescent-deck.sitkam"))
+    sourceFiles.from(rootProject.file("data/sitka/geography/crescent-harbor/crescent-buildings.sitkash"))
+    sourceFiles.from(rootProject.file("data/sitka/geography/crescent-harbor/BUILDING-DATA-NOTICE.txt"))
     sourceFiles.from(rootProject.file("scripts/sitka/stage_native_land_assets.py"))
+    sourceFiles.from(rootProject.file("scripts/sitka/build_crescent_bank.py"))
     outputDirectory.set(layout.buildDirectory.dir("generated/sitkaGeographyAssets"))
 }
 

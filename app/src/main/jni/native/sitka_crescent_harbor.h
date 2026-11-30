@@ -34,6 +34,15 @@ inline DeckPoint CrescentPosition(float metres){
     }
     return kCrescentWalk.back();
 }
+// The Float 2 gangway runs from the 0.85 m authored float to the local
+// 3DEP bank. Apply the same plane to its deck art and camera; positions are
+// in the archived municipal mesh frame. All other floats stay level.
+inline float CrescentRampRise(DeckPoint local){
+    constexpr float run_x=2.7025f,run_z=25.323f;
+    const float t=((local.east-36.127f)*run_x+(local.north-192.7425f)*run_z)/
+                  (run_x*run_x+run_z*run_z);
+    return 2.05f*std::clamp(t,0.f,1.f);
+}
 // NOAA US5AK2NE.000, SOUNDG LNAM 0226AA147BE7DC34: 3.9 m below MLLW.
 // Converted from WGS84 to the same EPSG:32608 origin as the city dock.
 inline constexpr DeckPoint kCrescentSounding={63.58416f,117.25269f};
@@ -136,6 +145,7 @@ inline void DressCrescentDeck(TerrainMesh& mesh){
     }
     for(const auto& berth:kCrescentFleet)AppendCrescentBoat(mesh,berth);
     const auto& distance=CrescentDistances();
+    const size_t markings_start=mesh.vertices.size();
     // Paint marks and cross-plank seams follow the traversable centerline.
     for(float m=.6f;m<distance.back()-.4f;m+=.8f){
         auto a=CrescentPosition(m),b=CrescentPosition(m+.06f);
@@ -156,6 +166,10 @@ inline void DressCrescentDeck(TerrainMesh& mesh){
         auto p=kCrescentWalk[node];
         quad({p.east-.7f,p.north-.7f},{p.east+.7f,p.north-.7f},
              {p.east+.7f,p.north+.7f},{p.east-.7f,p.north+.7f},.90f,{46,142,133});
+    }
+    for(size_t i=markings_start;i<mesh.vertices.size();++i){
+        auto& mark=mesh.vertices[i];
+        mark.y+=CrescentRampRise({mark.x,mark.z});
     }
 }
 }} // namespace reverie::sitka

@@ -55,6 +55,7 @@ struct State {
     reverie::nativetext::LatoLayer geo_text;
     reverie::sitka::TerrainGl chart_pin;
     reverie::sitka::TerrainMesh crescent_deck;
+    bool crescent_buildings=false;
     reverie::sitka::TerrainGl crescent_gl,crescent_line;
     bool crescent_chord_held=false;
     bool crescent_deck_view=false;
@@ -156,6 +157,28 @@ std::string ReadText(const ReverieNativeHostV1* host,const char* path,uint32_t l
        actual!=size)
         throw std::invalid_argument(std::string("Incomplete Sitka asset: ")+path);
     return std::string(bytes.begin(),bytes.end());
+}
+// The geographic building layer is optional, even when the separately
+// licensed municipal dock and NOAA land tiles are present.
+void LoadCrescentBuildings(State& state){
+    using namespace reverie::sitka;
+    try{
+        const auto source=ReadText(state.host,"sitka/coast/crescent-buildings.sitkash",8192u);
+        if(LandTileCrc32(source)!=0x20447482u)
+            throw std::invalid_argument("Crescent mapped building layer checksum mismatch");
+        const auto features=ParseShoreLayout(source);
+        TerrainMesh addition;
+        AppendShoreGeometry(addition,features);
+        auto& dock=state.crescent_deck;
+        const auto first=static_cast<uint32_t>(dock.vertices.size());
+        dock.vertices.reserve(dock.vertices.size()+addition.vertices.size());
+        dock.indices.reserve(dock.indices.size()+addition.indices.size());
+        dock.vertices.insert(dock.vertices.end(),addition.vertices.begin(),addition.vertices.end());
+        for(auto index:addition.indices)dock.indices.push_back(first+index);
+        state.crescent_buildings=true;
+    }catch(const std::exception& error){
+        Log(state.host,error.what());
+    }
 }
 // The shell owns isolated module save slots; no raw filesystem access.
 int ReadFishingSave(void* user,std::string& content) {
@@ -299,17 +322,22 @@ void UpdateChartCaption(State& state){
             std::to_string(int(kSurveyRoute[visited-1u].elevation))+"."+
             std::to_string(int(std::lround(kSurveyRoute[visited-1u].elevation*10))%10)+" M 3DEP":
         "NOAA ENC LAND / USGS 3DEP";
-    const std::string caption=title+"\n"+target+"\n"+cue+"\n"+record+"\n"+controls;
+    const bool mapped_buildings=OnCrescent(state)&&state.crescent_buildings;
+    const std::string caption=title+"\n"+target+"\n"+cue+"\n"+record+"\n"+controls+
+        (mapped_buildings?"\nOSM":"");
     if(caption==state.chart_caption)return;
     state.chart_caption=caption;
     auto& text=state.geo_text;text.Clear();
-    text.Fit(title.c_str(),0.f,1.38f,2.90f,.055f,.98f,.94f,.68f);
-    text.Fit(target.c_str(),0.f,1.14f,2.90f,.049f,.98f,.97f,.93f);
-    text.Fit(cue.c_str(),0.f,.89f,2.90f,.041f,.99f,.82f,.47f);
+    const bool deck=OnCrescent(state)&&state.crescent_deck_view;
+    if(!deck)text.Fit(title.c_str(),0.f,1.38f,2.90f,.055f,.98f,.94f,.68f);
+    text.Fit(target.c_str(),0.f,deck?-.62f:1.14f,2.90f,.049f,.98f,.97f,.93f);
+    text.Fit(cue.c_str(),0.f,deck?-.83f:.89f,2.90f,.041f,.99f,.82f,.47f);
     if(!OnCrescent(state))text.Fit("+",0.f,0.f,.16f,.05f,.98f,.96f,.72f);
-    text.Fit(record.c_str(),0.f,-.92f,2.90f,.038f,.9f,.96f,.94f);
-    text.Fit(controls.c_str(),0.f,-1.13f,3.15f,.037f,.9f,.96f,.94f);
-    text.Fit("CHART LAND / NOT FOR NAVIGATION",0.f,-1.35f,2.90f,.037f,.96f,.78f,.58f);
+    text.Fit(record.c_str(),0.f,deck?-1.02f:-.92f,2.90f,.038f,.9f,.96f,.94f);
+    text.Fit(controls.c_str(),0.f,deck?-1.20f:-1.13f,3.05f,.037f,.9f,.96f,.94f);
+    text.Fit("CHART LAND / NOT FOR NAVIGATION",0.f,deck?-1.38f:-1.35f,2.90f,.037f,.96f,.78f,.58f);
+    if(mapped_buildings)
+        text.Fit("Buildings (C) OpenStreetMap contributors / ODbL",0.f,-1.55f,3.04f,.036f,.9f,.96f,.94f);
 }
 #include "sitka_integration_range.h"
 void* Create(const ReverieNativeHostV1* host) {
@@ -349,11 +377,12 @@ void* Create(const ReverieNativeHostV1* host) {
                 if(state->chart_route){
                     try{
                         const auto deck=ReadText(host,"sitka/coast/crescent-deck.sitkam",131072u);
-                        if(reverie::sitka::LandTileCrc32(deck)!=0x7e346b73u)
-                            throw std::invalid_argument("Crescent municipal footprint mismatch");
+                        if(reverie::sitka::LandTileCrc32(deck)!=0x95dc27e2u)
+                            throw std::invalid_argument("Crescent staged shoreline scene checksum mismatch");
                         state->crescent_deck=reverie::sitka::ParseTerrainMesh(
                             reinterpret_cast<const uint8_t*>(deck.data()),deck.size());
                         reverie::sitka::DressCrescentDeck(state->crescent_deck);
+                        LoadCrescentBuildings(*state);
                         if(state->fishing.fishing.journal.at_crescent){
                             state->geo_view=true;
                             FocusCrescent(*state);
@@ -1561,9 +1590,11 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
             reverie::sitka::kCrescentSounding.north:0.f;
         const bool frame_cast=angling&&!deck_view;
         const float follow_x=frame_cast?(sound_x+x)*.5f:x,follow_z=frame_cast?(sound_z+z)*.5f:z;
-        // Float top is at 0.85 m in this authored vertical frame. At deck
+        // Float top is at 0.85 m, and the gangway rises to the bank. At deck
         // height the player owns pitch/yaw and looks from the actual walker.
-        const float altitude=deck_view?.85f+1.59f:dock?(angling?19.f:15.f):state->geo_altitude;
+        const float ramp_rise=dock?reverie::sitka::CrescentRampRise(
+            reverie::sitka::CrescentPosition(state->fishing.fishing.journal.crescent_cm*.01f)):0.f;
+        const float altitude=deck_view?.85f+ramp_rise+1.59f:dock?(angling?19.f:15.f):state->geo_altitude;
         const float pitch=deck_view?0.f:dock?.88f:.70f,c=std::cos(pitch),s=std::sin(pitch);
         const float pullback=deck_view?0.f:altitude*c/s;
         const float tilt[16]={
@@ -1587,7 +1618,7 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
                 float(state->crescent_deck.origin_north-state->geo_tiles->origin_north()),1};
             if(!state->crescent_gl.RenderEye(&camera,placement))return 0;
             // The small gold pin is the walker; teal deck squares are stops.
-            const float person[16]={.075f,0,0,0,0,.09f,0,0,0,0,.075f,0,x,.92f,z,1};
+            const float person[16]={.075f,0,0,0,0,.09f,0,0,0,0,.075f,0,x,.92f+ramp_rise,z,1};
             if(!deck_view&&!state->chart_pin.RenderEye(&camera,person))return 0;
             if(angling){
                 const auto& fish=state->fishing.fishing;
@@ -1606,9 +1637,14 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
                 auto hud_eye=*eye;
                 std::fill_n(hud_eye.view,16,0.f);
                 for(unsigned i=0;i<4;++i)hud_eye.view[i*5]=1.f;
-                for(const float y:{1.15f,-1.14f}){
-                    const float panel[16]={1.97f,0,0,0,0,.67f,0,0,0,0,1,0,0,y,-2.87f,1};
-                    if(!state->harbor_panel_gl.RenderEye(&hud_eye,panel))return 0;
+                // Keep the deck-height sightline clear and render the plate
+                // with the same depth policy as its head-relative lettering.
+                const float lower_y=deck_view?-1.08f:state->crescent_buildings?-1.24f:-1.14f;
+                for(const float y:{1.15f,lower_y}){
+                    if(deck_view&&y>0.f)continue;
+                    const float height=y>0.f?.79f:deck_view?1.17f:state->crescent_buildings?.89f:.67f;
+                    const float panel[16]={2.05f,0,0,0,0,height,0,0,0,0,1,0,0,y,-2.87f,1};
+                    if(!state->harbor_panel_gl.RenderEye(&hud_eye,panel,false))return 0;
                 }
             }
         }else if(state->chart_route&&station<reverie::sitka::kChartStations){

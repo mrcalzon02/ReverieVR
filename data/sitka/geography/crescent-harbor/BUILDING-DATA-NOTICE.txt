@@ -1,0 +1,17 @@
+Crescent Harbor mapped buildings
+
+Building outlines and tagged heights © OpenStreetMap contributors.
+The independent nine-way extract and derived building database are made
+available under the Open Data Commons Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Download the machine-readable source and the exact derived .sitkash layer:
+https://github.com/mrcalzon02/ReverieVR/tree/main/data/sitka/geography/crescent-harbor
+
+The extract retains source way IDs and versions. The authoring tool projects
+WGS84 rings into EPSG:32608 and samples the packaged NOAA-masked USGS 3DEP
+triangles. Slab heights, concrete retaining skirts, flat roof treatments,
+facade colors and windows are approximations for the game. The USGS terrain
+does not establish a tidal datum. Municipal dock and US federal map records
+are distributed separately.

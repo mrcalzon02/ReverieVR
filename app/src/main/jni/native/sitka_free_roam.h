@@ -250,7 +250,8 @@ private:
                                 static_cast<float>(z)) &&
                y<water.y+.05)return false;
         for(const auto& f:*structures_){
-            const bool solid=f.material=="storefront"||
+            const bool solid=f.material=="building"||f.material=="foundation"||
+                f.material=="storefront"||
                 f.material=="cannery"||f.material=="heritage"||
                 f.material=="warehouse"||f.material=="harbor_shack"||
                 f.material=="pile";

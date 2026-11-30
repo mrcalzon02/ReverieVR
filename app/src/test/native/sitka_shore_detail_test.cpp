@@ -51,6 +51,21 @@ int main(){
     assert(float_vertices==float_base.vertices.size());
     assert(float_detail.windows==0u&&float_detail.canopies==0u);
     assert(float_detail.guardrails==0u&&float_detail.shack_windows==0u);
+    // A long inland wall must not consume every pane before the wall seen
+    // from the harbor. Verify each face of a two-storey footprint has glass.
+    const auto block=ParseShoreLayout(
+        "SITKA-SHORE-1\nP|mapped_block|building|0|8|0,0;22,0;22,28;0,28\n");
+    TerrainMesh panes;
+    AppendShoreGeometry(panes,block);
+    std::array<bool,4> sides{};
+    size_t pane_vertices=0;
+    for(const auto& p:panes.vertices){
+        if(p.r!=44||p.g!=66||p.b!=73)continue;
+        ++pane_vertices;
+        sides[0]|=p.x==0.f; sides[1]|=p.x==22.f;
+        sides[2]|=p.z==0.f; sides[3]|=p.z==28.f;
+    }
+    assert(pane_vertices<=4*16u&&std::all_of(sides.begin(),sides.end(),[](bool seen){return seen;}));
     // No fabricated facade details on natural rock.
     auto rocks=ParseShoreLayout("SITKA-SHORE-1\nB|rock0|rock|0|0|0|4|4|1|0\n");
     TerrainMesh raw;

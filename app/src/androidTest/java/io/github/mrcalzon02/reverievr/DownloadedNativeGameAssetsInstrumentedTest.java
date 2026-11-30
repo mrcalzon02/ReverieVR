@@ -726,9 +726,9 @@ public final class DownloadedNativeGameAssetsInstrumentedTest {
                     assertTrue("Sitka could not checkpoint the dock walk",game.prepareForExit());
                     game.releaseSurface();game.stop();open();
                 }
-                void capture(String filename) throws IOException {
+                long capture(String filename) throws IOException {
                     assertTrue(game.prepareFrame());
-                    omegaFrame(game,new File(app.getFilesDir(),filename));
+                    return omegaFrame(game,filename==null?null:new File(app.getFilesDir(),filename));
                 }
             }
             DockControls dock=new DockControls();
@@ -737,7 +737,13 @@ public final class DownloadedNativeGameAssetsInstrumentedTest {
             int start=crescentJournal(save,0)[0];
             dock.handoff();assertEquals(start,crescentJournal(save,1)[0]);
             dock.walk(-1,403); // 80.6 m from the gangway to Float 2, berth 2-4.
-            dock.capture("sitka-crescent-float-2.png");
+            long overview=dock.capture(null);
+            dock.step(1,0,false,false);
+            long deckView=dock.capture("sitka-crescent-float-2.png");
+            assertNotEquals("Right touch must bring the player down to the float",overview,deckView);
+            dock.step(-1,0,false,false);
+            assertEquals("Left touch restores the same berth overview",overview,dock.capture(null));
+            dock.step(0,0,false,false);
             dock.handoff();int[] atFloat=crescentJournal(save,2);
             assertEquals(start,atFloat[0]);assertEquals(8060,atFloat[1]);
             dock.walk(-1,60);

@@ -218,7 +218,8 @@ public:
     size_t seabed_swap_count()const{return seabed_swaps_;}
 
     // Optional boat-local transform; ordinary terrain remains untransformed.
-    bool RenderEye(const ReverieNativeEyeV1* eye,const float* model=nullptr) const {
+    bool RenderEye(const ReverieNativeEyeV1* eye,const float* model=nullptr,
+                   bool world_depth=true) const {
         if(model)for(int k=0;k<16;++k)
             if(!std::isfinite(model[k]))return false;
         if (!ready() || !ReverieNativeEyeRenderableV1(eye)) return false;
@@ -233,7 +234,7 @@ public:
         ReverieNativeMat4Multiply(vp, eye->projection, eye->view);
         float mvp[16];
         if(model)ReverieNativeMat4Multiply(mvp,vp,model);
-        glEnable(GL_DEPTH_TEST);
+        if(world_depth)glEnable(GL_DEPTH_TEST);else glDisable(GL_DEPTH_TEST);
         glDisable(GL_BLEND);
         glDisable(GL_CULL_FACE); // Exporter land triangles have no winding guarantee yet.
         glUseProgram(program_);

@@ -113,7 +113,8 @@ inline std::vector<ShoreFeature> ParseShoreLayout(const std::string& text){
         if(fields[0]=="P"){
             if(fields.size()!=6u || (p.material!="storefront"&&
                p.material!="cannery"&&p.material!="heritage"&&
-               p.material!="warehouse"&&p.material!="pier"&&
+               p.material!="warehouse"&&p.material!="building"&&
+               p.material!="foundation"&&p.material!="pier"&&
                p.material!="pontoon"))
                 throw std::invalid_argument("Sitka shore polygon material");
             p.polygon=true;
@@ -162,6 +163,8 @@ inline std::array<uint8_t,3> ShoreColor(const std::string& m){
     if(m=="pile")return {53,71,62};
     if(m=="cannery")return {151,160,157};
     if(m=="storefront")return {115,94,75};
+    if(m=="building")return {182,165,141};
+    if(m=="foundation")return {119,123,118};
     if(m=="heritage")return {84,125,89};
     if(m=="warehouse")return {105,113,110};
     if(m=="harbor_shack")return {180,54,49};
@@ -219,18 +222,91 @@ inline bool ShoreInside(ShorePoint a,ShorePoint b,ShorePoint c,ShorePoint p,
            orient*ShoreCross(b,c,p)>=-1.e-5f &&
            orient*ShoreCross(c,a,p)>=-1.e-5f;
 }
+inline std::array<size_t,kMaxShoreFootprintPoints> ShoreWindowAllocation(
+    const ShoreFeature& f,size_t floors){
+    if(f.footprint.size()>kMaxShoreFootprintPoints)
+        throw std::invalid_argument("Sitka facade exceeds footprint budget");
+    // Allocate the fixed window budget in rounds across eligible walls. A
+    // long rear wall must never exhaust the budget before the harbor side.
+    std::array<size_t,kMaxShoreFootprintPoints> allocation{}, wanted{};
+    size_t requested=0u;
+    for(size_t i=0;i<f.footprint.size();++i){
+        const auto a=f.footprint[i],b=f.footprint[(i+1u)%f.footprint.size()];
+        const float length=std::hypot(b.x-a.x,b.z-a.z);
+        if(length>=3.8f){
+            wanted[i]=floors*std::min<size_t>(6u,static_cast<size_t>((length-1.2f)/2.6f));
+            requested+=wanted[i];
+        }
+    }
+    size_t remaining=std::min<size_t>(16u,requested);
+    while(remaining){
+        for(size_t i=0;i<f.footprint.size()&&remaining;++i)
+            if(allocation[i]<wanted[i]){++allocation[i];--remaining;}
+    }
+    return allocation;
+}
+
+// At geographic view distances a 16-bit depth buffer cannot separate a
+// pane from its wall by a few centimetres. Tessellate the colors into a
+// single face so both eyes see the same panes without a decal pass.
+inline void ShoreMappedWall(TerrainMesh& mesh,ShorePoint a,ShorePoint b,float base,
+                            float height,std::array<uint8_t,3> wall,size_t floors,size_t panes){
+    const float dx=b.x-a.x,dz=b.z-a.z,length=std::hypot(dx,dz);
+    const auto cell=[&](float start,float end,float low,float high,std::array<uint8_t,3> tint){
+        const float x0=a.x+dx*start,z0=a.z+dz*start,x1=a.x+dx*end,z1=a.z+dz*end;
+        ShoreQuad(mesh,{{{x0,base+low,z0},{x1,base+low,z1},
+                         {x1,base+high,z1},{x0,base+high,z0}}},tint);
+    };
+    const float storey=height/float(floors);
+    float previousTop=0.f;
+    for(size_t level=0;level<floors;++level){
+        const size_t slots=panes/floors+(level<panes%floors);
+        if(!slots)continue;
+        const float low=storey*(float(level)+.30f),high=low+std::min(1.40f,storey*.43f);
+        cell(0.f,1.f,previousTop,low,wall);
+        const float half=std::min(1.12f/length,.3f/float(slots));
+        float left=0.f;
+        for(size_t slot=0;slot<slots;++slot){
+            const float middle=(float(slot)+.5f)/float(slots);
+            cell(left,middle-half,low,high,wall);
+            cell(middle-half,middle+half,low,high,{44,66,73});
+            left=middle+half;
+        }
+        cell(left,1.f,low,high,wall);
+        previousTop=high;
+    }
+    cell(0.f,1.f,previousTop,height,wall);
+}
 inline void ShorePolygon(TerrainMesh& mesh,const ShoreFeature& f){
     const auto& p=f.footprint;
     const float orientation=ShoreArea(p)>0.f?1.f:-1.f;
     auto color=ShoreColor(f.material);
-    auto dark=std::array<uint8_t,3>{
-        static_cast<uint8_t>(color[0]*.8f),
-        static_cast<uint8_t>(color[1]*.8f),
-        static_cast<uint8_t>(color[2]*.8f)};
+    const bool mapped_building=f.material=="building";
+    auto wall=color;
+    const size_t floors=std::clamp<size_t>(static_cast<size_t>(f.height/3.2f),1,3);
+    std::array<size_t,kMaxShoreFootprintPoints> panes{};
+    if(mapped_building){
+        panes=ShoreWindowAllocation(f,floors);
+        // Muted cladding, chosen deterministically from the stable feature ID.
+        constexpr std::array<std::array<uint8_t,3>,5> paints={{{192,173,145},
+            {150,166,156},{184,145,122},{165,174,185},{187,181,162}}};
+        uint32_t hash=0;
+        for(unsigned char ch:f.id)hash=hash*31u+ch;
+        wall=paints[hash%paints.size()];
+        color={107,118,121};
+    }
     for(size_t i=0;i<p.size();++i){
         const auto a=p[i],b=p[(i+1)%p.size()];
-        ShoreQuad(mesh,{{{a.x,f.base,a.z},{b.x,f.base,b.z},
-                         {b.x,f.base+f.height,b.z},{a.x,f.base+f.height,a.z}}},dark);
+        float shade=.8f;
+        if(mapped_building){
+            const float dx=b.x-a.x,dz=b.z-a.z;
+            shade=.85f+.14f*orientation*(.8f*dz+.6f*dx)/std::hypot(dx,dz);
+        }
+        const std::array<uint8_t,3> dark={uint8_t(wall[0]*shade),
+            uint8_t(wall[1]*shade),uint8_t(wall[2]*shade)};
+        if(mapped_building)ShoreMappedWall(mesh,a,b,f.base,f.height,dark,floors,panes[i]);
+        else ShoreQuad(mesh,{{{a.x,f.base,a.z},{b.x,f.base,b.z},
+                              {b.x,f.base+f.height,b.z},{a.x,f.base+f.height,a.z}}},dark);
     }
     std::vector<size_t> remaining;
     for(size_t i=0;i<p.size();++i)remaining.push_back(i);

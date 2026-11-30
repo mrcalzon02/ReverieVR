@@ -145,3 +145,9 @@ path = ["app/src/main/assets/native/breakwater/audio/sand_impact.wav"]
 precedence = "override"
 SPDX-FileCopyrightText = ["NOX SOUND", "2026 Between Deliveries asset owner", "2026 ReverieVR contributors"]
 SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["data/sitka/geography/crescent-harbor/crescent-buildings.geojson", "data/sitka/geography/crescent-harbor/crescent-buildings.sitkash"]
+precedence = "override"
+SPDX-FileCopyrightText = "OpenStreetMap contributors"
+SPDX-License-Identifier = "ODbL-1.0"

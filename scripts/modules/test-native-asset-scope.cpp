@@ -36,6 +36,8 @@ int main(){
         "native/breakwater/beckenburg/wooden_crate_1.bwm")==0);
     assert(MaximumBytes("sitka","sitka/coast/crescent-deck.sitkam")==131072u);
     assert(MaximumBytes("chess","sitka/coast/crescent-deck.sitkam")==0u);
+    assert(MaximumBytes("sitka","sitka/coast/crescent-buildings.sitkash")==8192u);
+    assert(MaximumBytes("classic-chess","sitka/coast/crescent-buildings.sitkash")==0u);
     assert(MaximumBytes("sitka","sitka/boat/launch.txt")==4096u);
     assert(MaximumBytes("sitka","sitka/walk/paths.sitkaw")==262144u);
     assert(MaximumBytes("breakwater-battery","sitka/walk/paths.sitkaw")==0u);

@@ -18,6 +18,8 @@ from pathlib import Path
 HEADER = struct.Struct("<8sIIdd")
 MAGIC = b"SITKA01\0"
 TILE_FILE = re.compile(r"land/terrain-r([0-9]{2})-c([0-9]{2})\.sitkam\Z")
+from build_crescent_bank import fit_crescent_scene
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "data/sitka/geography/generated/noaa-enc-chart-land-v1"
 INPUT = SOURCE / "land-tiles"
@@ -130,7 +132,12 @@ def write_assets(output, source=SOURCE):
         deck_bytes = deck.read_bytes()
         if digest(deck_bytes) != "4ebb973ec00a7cb2c07f14eab88a10faa20235c64daeaa114e737ed81973c007":
             raise ValueError("Crescent Harbor municipal dock mesh changed")
-        (stage/"sitka/coast/crescent-deck.sitkam").write_bytes(deck_bytes)
+        (stage/"sitka/coast/crescent-deck.sitkam").write_bytes(fit_crescent_scene(deck_bytes, folder))
+        buildings = (deck.parent / "crescent-buildings.sitkash").read_bytes()
+        if digest(buildings) != "4860a1f8fd5ed49053ca4aa176b4a4464020c08602e9910d220f7040e2d2b18d":
+            raise ValueError("Crescent building layer differs from the reviewed extract")
+        (stage/"sitka/coast/crescent-buildings.sitkash").write_bytes(buildings)
+        shutil.copyfile(deck.parent/"BUILDING-DATA-NOTICE.txt", stage/"sitka/coast/BUILDING-DATA-NOTICE.txt")
         stage.rename(output)
         return {"source": str(source), "tiles": len(records),
                 "native_index": "sitka/coast/index.txt",
