@@ -681,13 +681,24 @@ bool ActivateWorkTarget(
                             patron->kind,bonus.reputation)+
                             state->renovations.reputation_bonus()));
                 if (changed) {
+                    const int comfort=state->renovations.tier(property::Walls)+
+                        state->renovations.tier(property::Floor)+
+                        state->renovations.tier(property::Ceiling)+
+                        state->renovations.tier(property::Seating);
+                    clientele::State customers=state->clientele;
+                    const bool disorder=customers.disorder_due(simulation.day(),
+                        simulation.patrons_remaining(),patron->kind,servedDrink,comfort);
+                    customers.served(patron->kind,servedDrink,servedSnack,
+                        state->renovations.tier(property::Floor)+
+                        state->renovations.tier(property::Seating));
+                    if(disorder && customers.record_disorder(simulation.day(),patron->kind,comfort)) {
+                        if(!staged.ApplyServiceDisorder()) { changed=false; break; }
+                        Log(state,REVERIE_NATIVE_LOG_INFO,"Red Ledger: customer disorder affected venue, reputation and pressure.");
+                    }
                     simulation=staged;
                     state->market.ConsumeSnack();
                     state->market.RecordService(patron->kind);
-                    state->clientele.served(patron->kind,
-                        servedDrink,servedSnack,
-                        state->renovations.tier(property::Floor)+
-                        state->renovations.tier(property::Seating));
+                    state->clientele=customers;
                 }
             }
             break;
@@ -1831,7 +1842,8 @@ void RefreshStatusBoard(ModuleState *state) {
         const int drink_stock=drink==0?sim.beer_units():market.stock_drink(drink);
         if(sim.pending_payment_cents()>0) {
             std::snprintf(rows[3],sizeof(rows[3]),"COLLECT: %d CENTS",sim.pending_payment_cents());
-            std::snprintf(rows[4],sizeof(rows[4]),"USE TILL BEFORE NEXT CUSTOMER");
+            std::snprintf(rows[4],sizeof(rows[4]),
+                state->clientele.last_disorder_day()==sim.day()?"DISORDER / COLLECT AT TILL":"USE TILL BEFORE NEXT CUSTOMER");
         } else if(!patron) {
             std::snprintf(rows[3],sizeof(rows[3]),"SHIFT COMPLETE / %d DIRTY CUPS",sim.dirty_cups());
             std::snprintf(rows[4],sizeof(rows[4]),"LEDGER AND BED IN LIVING QUARTERS");
@@ -1905,7 +1917,9 @@ void RefreshStatusBoard(ModuleState *state) {
                 std::snprintf(rows[2],sizeof(rows[2]),"FIRST SHIFT STILL OPEN");
                 std::snprintf(rows[3],sizeof(rows[3]),"REST AFTER THE LAST CUSTOMER");
             }
-            std::snprintf(rows[5],sizeof(rows[5]),"LEDGER / FACTION ACCOUNTS");
+            std::snprintf(rows[5],sizeof(rows[5]),
+                ledger.day>0&&state->clientele.last_disorder_day()==ledger.day?
+                "DISORDER RECORDED / LEDGER NEXT":"LEDGER / FACTION ACCOUNTS");
         }else if(state->ledger_page==LedgerPage::Factions) {
             // Distinguish supplier favor (F) from customer affinity (A).
             std::snprintf(rows[1],sizeof(rows[1]),"FAVOR / AFFINITY");

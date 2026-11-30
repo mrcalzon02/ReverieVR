@@ -83,6 +83,36 @@ int main(){
     for(int i=0;i<60000;++i)refused.turned_away(PatronKind::NightClerk);
     assert(refused.affinity(refusedFaction)==-100000);
     for(int i=0;i<trade::kFactions;++i)if(i!=refusedFaction)assert(refused.affinity(i)==0);
+    State demanding, restoredVenue;
+    for(int i=0;i<20;++i)demanding.served(PatronKind::NightClerk,
+        trade::FavoriteDrink(PatronKind::NightClerk),-1,0);
+    restoredVenue=demanding;
+    for(int i=0;i<5;++i)restoredVenue.next_day(20);
+    trade::Trade venueMarket;
+    assert(restoredVenue.demand(PatronKind::NightClerk,venueMarket)>
+        demanding.demand(PatronKind::NightClerk,venueMarket)*2);
+    State incidents;
+    assert(incidents.disorder_risk(PatronKind::SalihorskHauler,12,0)>
+        incidents.disorder_risk(PatronKind::SalihorskHauler,10,10));
+    assert(!incidents.disorder_due(7,4,PatronKind::SalihorskHauler,12,0));
+    int incidentDay=8;
+    while(incidentDay<200&&!incidents.disorder_due(incidentDay,4,PatronKind::SalihorskHauler,12,0))++incidentDay;
+    assert(incidentDay<200);
+    incidents.served(PatronKind::SalihorskHauler,12,-1,0);
+    const int beforeDisorder=incidents.cleanliness();
+    const int beforeAffinity=incidents.affinity(3);
+    assert(incidents.record_disorder(incidentDay,PatronKind::SalihorskHauler,0));
+    assert(incidents.cleanliness()==std::max(0,beforeDisorder-8)&&incidents.affinity(3)==beforeAffinity-3);
+    assert(!incidents.record_disorder(incidentDay,PatronKind::SalihorskHauler,0));
+    assert(!incidents.disorder_due(incidentDay,3,PatronKind::SalihorskHauler,12,0));
+    std::array<uint8_t,State::kSerializedSize> incidentBytes{};
+    assert(incidents.serialize(incidentBytes.data(),incidentBytes.size())&&incidentBytes[3]=='2');
+    State reloadedIncident;
+    assert(reloadedIncident.deserialize(incidentBytes.data(),incidentBytes.size()));
+    assert(reloadedIncident.last_disorder_day()==incidentDay);
+    assert(!reloadedIncident.disorder_due(incidentDay,3,PatronKind::SalihorskHauler,12,0));
+    assert(reloadedIncident.affinity(3)==incidents.affinity(3));
+    std::cout<<"PASS venue displacement, disorder risk and durable daily incident guard\n";
     // Real service histories change demand, not merely a displayed meter.
     trade::Trade market;
     State loyal, rejected;

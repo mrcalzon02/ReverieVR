@@ -121,6 +121,7 @@ public:
     bool FillSpecialDrink();
     bool ServeHeldCup();
     bool ApplyServicePremium(int32_t cents, int32_t reputation_points);
+    bool ApplyServiceDisorder();
     bool RecordGrocerySale(int32_t cents);
     bool SpendSpecialStock(int32_t cents);
     bool SpendRenovation(int32_t cents);

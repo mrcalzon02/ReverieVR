@@ -911,6 +911,16 @@ bool Simulation::ApplyServicePremium(int32_t cents,
     return true;
 }
 
+bool Simulation::ApplyServiceDisorder() {
+    if(!day_open_||day_<=7||pending_payment_cents_<=0||
+       work_drink_state_!=DrinkState::None)return false;
+    const int rep_loss=std::min(2,std::max(0,reputation_+100000));
+    const int pressure_gain=std::min(3,std::max(0,100000-pressure_));
+    reputation_-=rep_loss;day_reputation_delta_-=rep_loss;
+    pressure_+=pressure_gain;day_pressure_delta_+=pressure_gain;
+    return true;
+}
+
 bool Simulation::ServeHeldCup() {
     const PatronDefinition *patron =
         current_patron();

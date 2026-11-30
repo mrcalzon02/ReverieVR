@@ -109,6 +109,22 @@ int main() {
         assert(!resumed.CollectPayment());
 
     }
+    {
+        Simulation incident;
+        for(int i=1;i<=7;++i){
+            while(incident.current_patron())assert(incident.TurnAwayCurrentPatron());
+            incident.CloseDay();
+        }
+        assert(!incident.ApplyServiceDisorder());
+        assert(incident.TakeCleanCup()&&incident.FillHeldCup()&&incident.ServeHeldCup());
+        const int owed=incident.pending_payment_cents(),cash=incident.cash_cents();
+        const int reputation=incident.reputation(),pressure=incident.pressure();
+        assert(incident.ApplyServiceDisorder());
+        assert(incident.reputation()==reputation-2&&incident.pressure()==pressure+3);
+        assert(incident.pending_payment_cents()==owed&&incident.cash_cents()==cash);
+        assert(incident.CollectPayment()&&incident.cash_cents()==cash+owed);
+        assert(!incident.ApplyServiceDisorder()&&!incident.CollectPayment());
+    }
     static_assert(Simulation::kMaxStockUnits==100000,
                   "Purchased inventory must fit the same checked save bounds");
     Simulation nearBeer=StockLimitFixture(99993,3);

@@ -84,6 +84,7 @@ public:
             ||(size>=kPreviousPayloadSize&&!next.clientele.deserialize(payload+kLegacySize,
                                                    clientele::State::kSerializedSize)))
             return Format::Invalid;
+        if(next.clientele.last_disorder_day()>next.simulation.day())return Format::Invalid;
         if(size>=kDistrictPayloadSize){
             if(!next.district.decode(payload+kPreviousPayloadSize,next.simulation.day()) ||
                (next.district.deliveries && (!district::GroceryAccount::improved(next.renovations) ||
