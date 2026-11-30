@@ -15,6 +15,10 @@ November 16 historical evidence: four patrons served, accounts reconcile, 135-da
 - Existing diagnostic/probe (read its documented arguments before running): `scripts/verify-featured-persistence.sh`
 - Existing diagnostic/probe (read its documented arguments before running): `scripts/audit/probes/red_ledger_module_probe.cpp`
 
+## November 30 continuation
+
+Adaptive arrivals, refusal persistence, alternative suppliers during disruptions, separated renovation spending and a first consequential disorder system now have production source. Continue from these systems rather than reimplementing fixed rotation, housekeeping chores or duplicate ledgers. Disorder is recorded at service, affects venue/affinity and reputation/pressure, and does not compromise the pending receipt. A risk preview is now exposed before serving. Remaining G01 work includes multi-patron compatibility, visible conflict events, delivery scheduling, monthly protection, and perishability. Device validation remains separate from host tests.
+
 ## Ordered gates
 ### G01 — Complete real bar economy and upgrade functions
 

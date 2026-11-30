@@ -125,6 +125,16 @@ int main() {
         assert(incident.CollectPayment()&&incident.cash_cents()==cash+owed);
         assert(!incident.ApplyServiceDisorder()&&!incident.CollectPayment());
     }
+    {
+        save::State future;
+        future.clientele.served(PatronKind::RailWorker,0,-1,0);
+        assert(future.clientele.record_disorder(8,PatronKind::RailWorker,0));
+        save::Checkpoint::Bytes bytes{};
+        assert(save::Checkpoint::Encode(future,&bytes));
+        save::State unchanged;
+        assert(save::Checkpoint::Decode(&unchanged,bytes.data(),bytes.size())==save::Checkpoint::Format::Invalid);
+        assert(unchanged.clientele.last_disorder_day()==0&&unchanged.simulation.day()==1);
+    }
     static_assert(Simulation::kMaxStockUnits==100000,
                   "Purchased inventory must fit the same checked save bounds");
     Simulation nearBeer=StockLimitFixture(99993,3);

@@ -268,7 +268,16 @@ static void Shift(ModuleState *state, bool pay) {
     }
     for (int i=0;i<4;++i) {
         if (!state->simulation.clean_cups()) Tap(state,WorkTarget::WashStation);
-        Service(state); Tap(state,WorkTarget::Payment);
+        const int priorIncident=state->clientele.last_disorder_day();
+        const int pressureBefore=state->simulation.pressure(),cashBefore=state->simulation.cash_cents();
+        Service(state);
+        if(state->clientele.last_disorder_day()!=priorIncident) {
+            audit::Check(state->clientele.last_disorder_day()==day&&
+                state->simulation.pressure()==pressureBefore+3&&
+                state->simulation.cash_cents()==cashBefore&&state->simulation.pending_payment_cents()>0,
+                "disorder applies to live service without prematurely collecting receipt");
+        }
+        Tap(state,WorkTarget::Payment);
     }
     Tap(state,WorkTarget::DoorLiving,"ROOM");
     Tap(state,WorkTarget::Bed,"SLEEP");
@@ -324,6 +333,17 @@ static void PlayDistrictAccount(const ReverieNativeHostV1 &host) {
     Shift(state,false);
     audit::Check(state->grocery.envelopes_paid==2 && state->grocery.first_fee()==100,
                  "missed protection receipt changes first district settlement");
+    while(state->simulation.day()<GroceryAccount::kOpeningDay&&!state->clientele.last_disorder_day()) Shift(state,false);
+    const int incidentDay=state->clientele.last_disorder_day();
+    audit::Check(incidentDay>7&&incidentDay<state->simulation.day(),"actual district replay produced disorder");
+    const int incidentPressure=state->simulation.pressure(),incidentCondition=state->clientele.cleanliness();
+    audit::Check(PrepareExit(state)==1,"incident checkpoint durable");
+    ReleaseGlContext(state); Destroy(state);
+    state=static_cast<ModuleState*>(Create(&host));
+    audit::Check(state&&OnGlContextCreated(state)==1&&state->clientele.last_disorder_day()==incidentDay&&
+                 state->simulation.pressure()==incidentPressure&&state->clientele.cleanliness()==incidentCondition,
+                 "incident and consequences restored");
+    std::printf("PASS_RED_DISORDER day=%d pressure=%d condition=%d\n",incidentDay,incidentPressure,incidentCondition);
     while (state->simulation.day()<GroceryAccount::kOpeningDay) Shift(state,false);
     audit::Check(state->ledger_page==LedgerPage::District && state->clientele.services()==240,
                  "sixty staffed shifts lead to Mininska");

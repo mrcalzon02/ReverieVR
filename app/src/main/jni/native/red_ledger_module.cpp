@@ -1828,8 +1828,17 @@ void RefreshStatusBoard(ModuleState *state) {
         const auto *patron=sim.current_patron();
         if(patron) {
             const int kind=trade::FactionFor(patron->kind);
-            std::snprintf(rows[0],sizeof(rows[0]),"FACTION: %s",
-                trade::kFactionNames[kind]);
+            if(sim.day()>7 && sim.pending_payment_cents()==0 &&
+               state->clientele.last_disorder_day()!=sim.day()) {
+                const int comfort=state->renovations.tier(property::Walls)+
+                    state->renovations.tier(property::Floor)+
+                    state->renovations.tier(property::Ceiling)+
+                    state->renovations.tier(property::Seating);
+                std::snprintf(rows[0],sizeof(rows[0]),"%s / RISK %d%%",
+                    trade::kFactionNames[kind],
+                    state->clientele.disorder_risk(patron->kind,market.drink(),comfort));
+            } else
+                std::snprintf(rows[0],sizeof(rows[0]),"FACTION: %s",trade::kFactionNames[kind]);
             std::snprintf(rows[1],sizeof(rows[1]),"WANTS: %s",
                 trade::kDrinkCatalog[trade::FavoriteDrink(patron->kind)].name);
             std::snprintf(rows[2],sizeof(rows[2]),"SNACK: %s",
@@ -1843,7 +1852,7 @@ void RefreshStatusBoard(ModuleState *state) {
         if(sim.pending_payment_cents()>0) {
             std::snprintf(rows[3],sizeof(rows[3]),"COLLECT: %d CENTS",sim.pending_payment_cents());
             std::snprintf(rows[4],sizeof(rows[4]),
-                state->clientele.last_disorder_day()==sim.day()?"DISORDER / COLLECT AT TILL":"USE TILL BEFORE NEXT CUSTOMER");
+                state->clientele.last_disorder_day()==sim.day()?"DISORDER TODAY / COLLECT AT TILL":"USE TILL BEFORE NEXT CUSTOMER");
         } else if(!patron) {
             std::snprintf(rows[3],sizeof(rows[3]),"SHIFT COMPLETE / %d DIRTY CUPS",sim.dirty_cups());
             std::snprintf(rows[4],sizeof(rows[4]),"LEDGER AND BED IN LIVING QUARTERS");
