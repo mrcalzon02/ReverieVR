@@ -56,6 +56,69 @@ inline constexpr std::array<DockStop,4> kCrescentStops={{
     {5,"FLOAT 2 / BERTH 2-10","SELECT: DELIVER TAGS / TAKE RECEIPT"},
     {0,"GANGWAY / RETURN","SELECT: FILE RECEIPT  +60 CR"}
 }};
+// Municipal Slip Points labels are in the same local frame as the dock mesh.
+// Bow axes parallel the neighboring finger or spine. The signed offset in
+// metres points to its edge on the boat's starboard (+) or port (-) side.
+struct CrescentBerth {
+    DeckPoint slip;
+    DeckPoint bow_axis;
+    float dock_offset;
+    HelmProgress boat;
+    BoatTint paint;
+};
+inline constexpr DeckPoint kCrescentEast{.99899f,-.045f};
+inline constexpr DeckPoint kCrescentWest{-.99899f,.045f};
+inline constexpr DeckPoint kCrescentNorth{.044f,.99903f};
+inline constexpr unsigned kCrescentSkiff=HelmMask(HelmItem::RodRacks)|HelmMask(HelmItem::Outboard);
+inline constexpr unsigned kCrescentCabin=kCrescentSkiff|HelmMask(HelmItem::Battery)|HelmMask(HelmItem::Roof);
+inline constexpr std::array<CrescentBerth,9> kCrescentFleet={{
+    {{40.013f,176.082f},kCrescentNorth, 2.735f,{1,kCrescentSkiff},{84,139,150}}, // 2-1
+    {{33.993f,150.249f},kCrescentEast, 2.440f,{0,0},{219,157,66}}, // 2-3
+    {{33.687f,143.545f},kCrescentEast,-2.440f,{2,kCrescentCabin},{182,81,61}}, // 2-4 delivery
+    {{32.698f,120.991f},kCrescentEast, 2.440f,{1,kCrescentSkiff},{124,158,112}}, // 2-7
+    {{31.762f,99.656f},kCrescentEast,-2.440f,{1,kCrescentCabin},{77,130,166}}, // 2-10 delivery
+    {{50.336f,105.393f},kCrescentWest,-2.440f,{2,kCrescentCabin},{186,154,73}}, // 2-20
+    {{51.957f,142.578f},kCrescentWest, 2.440f,{1,kCrescentSkiff},{109,156,145}}, // 2-25
+    {{52.904f,163.911f},kCrescentWest,-2.440f,
+        {3,kCrescentCabin|HelmMask(HelmItem::MastCamera)|HelmMask(HelmItem::Winch)},
+        {169,109,72}}, // 2-28
+    {{94.931f,147.291f},kCrescentEast, 2.440f,{2,kCrescentCabin},{125,145,165}} // 3-5
+}};
+inline void AppendCrescentBoat(TerrainMesh& scene,const CrescentBerth& berth){
+    const auto deck=kDecks[berth.boat.hull];
+    const float side=berth.dock_offset>0.f?1.f:-1.f;
+    const float quay=side*(deck.half_width+.55f); // edge relative to the helm
+    const float offset=berth.dock_offset-quay;     // helm relative to slip label
+    const float lift=.12f-kBoatDeckY;
+    BoatMeshBuilder builder;
+    builder.mesh=BuildBoatMesh(berth.boat,&berth.paint);
+    // Two short opposing breast/spring lines end at posts inside the source
+    // float. Both fittings and lines are baked with the boat for stereo.
+    for(const float station:{deck.bow*.45f,deck.stern*.55f}){
+        const float tie=station+(station>0.f?.36f:-.36f);
+        const float ship=deck.half_width*.70f*side;
+        const float bitt_y=-.22f+.16f*berth.boat.hull;
+        const float post=quay+side*.18f;
+        const float line_end_y=.98f-lift;
+        constexpr BoatTint rope={192,165,115};
+        builder.Box(ship-.045f,kBoatDeckY,station-.055f,ship+.045f,
+                    bitt_y+.035f,station+.055f,kSteelColor);
+        builder.Quad({ship,bitt_y,station-.025f},{ship,bitt_y,station+.025f},
+                     {post,line_end_y,tie+.025f},{post,line_end_y,tie-.025f},rope);
+        builder.Box(post-.065f,.84f-lift,tie-.065f,post+.065f,
+                    1.04f-lift,tie+.065f,kSteelColor);
+    }
+    const auto start=static_cast<uint32_t>(scene.vertices.size());
+    for(auto v:builder.mesh.vertices){
+        const float starboard=v.x+offset;
+        const float along=v.z;
+        v.x=berth.slip.east+starboard*berth.bow_axis.north+along*berth.bow_axis.east;
+        v.z=berth.slip.north-starboard*berth.bow_axis.east+along*berth.bow_axis.north;
+        v.y+=lift;
+        scene.vertices.push_back(v);
+    }
+    for(auto i:builder.mesh.indices)scene.indices.push_back(start+i);
+}
 inline void DressCrescentDeck(TerrainMesh& mesh){
     using Color=std::array<uint8_t,3>;
     auto quad=[&](DeckPoint a,DeckPoint b,DeckPoint c,DeckPoint d,float y,Color color){
@@ -71,23 +134,7 @@ inline void DressCrescentDeck(TerrainMesh& mesh){
         const float z=-55.f+10.5f*row+float((col*13+row*3)%5);
         quad({x,z},{x+3.0f,z+.12f},{x+4.8f,z+.37f},{x+1.5f,z+.28f},.015f,{58,109,124});
     }
-    // The two game workboats are moored at the city's slip label points.
-    // Their hulls and equipment are from the same model used at the helm.
-    const std::array<DeckPoint,2> berths={{{33.687f,143.545f},{31.762f,99.656f}}};
-    for(size_t i=0;i<berths.size();++i){
-        HelmProgress fittings;
-        fittings.hull=i==0?2u:1u;
-        fittings.owned=HelmMask(HelmItem::Roof)|HelmMask(HelmItem::RodRacks)|
-            HelmMask(HelmItem::Battery)|HelmMask(HelmItem::Outboard);
-        const auto boat=BuildBoatMesh(fittings);
-        const auto start=uint32_t(mesh.vertices.size());
-        for(auto v:boat.vertices){
-            const float east=berths[i].east+v.z;
-            v.z=berths[i].north-v.x;v.x=east;v.y+=.12f-kBoatDeckY;
-            mesh.vertices.push_back(v);
-        }
-        for(auto index:boat.indices)mesh.indices.push_back(start+index);
-    }
+    for(const auto& berth:kCrescentFleet)AppendCrescentBoat(mesh,berth);
     const auto& distance=CrescentDistances();
     // Paint marks and cross-plank seams follow the traversable centerline.
     for(float m=.6f;m<distance.back()-.4f;m+=.8f){

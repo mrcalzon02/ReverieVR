@@ -44,3 +44,12 @@ Native ABI contract passes. The documentation synchronization guard reports the 
 | Headset/thermal validation | Unaccepted | S9 + Daydream controls, text, stereo, comfort and sustained performance |
 
 The first shore loop is locally exercised, not a finished/playable Sitka release. The next iteration must supply and admit the real world/harbor slice, then run its startup and route interaction end to end before declaring boat acceptance ready.
+
+### Shingle Bay practice waterfront, 2026-11-30
+
+The starter desk now stands outside a red harbor office with a gabled roof,
+a service hatch, a striped flotation ring and a rain awning. The neighboring
+net loft has sliding timber doors and an offset roof ridge. Both fictional
+buildings use solid wall footprints on the existing dry ground. The awning,
+desk target, specimen route and berth remain accessible on foot. The actual
+module's starter-loop replay covers the footprints, shop and return trip.

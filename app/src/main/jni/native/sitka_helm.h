@@ -75,17 +75,43 @@ inline bool PurchaseHull(FishingSession& session){
     session.fishing.journal.hull_tier=progress.hull;
     session.dirty=true;return true;
 }
+// Transom to stem, in fractions of length and half-beam. The rail mesh and
+// passenger envelope use the same cross sections through the curved ends.
+inline constexpr std::array<float,9> kHullStations = {
+    0.f,.055f,.16f,.32f,.50f,.67f,.81f,.92f,1.f
+};
+inline constexpr std::array<std::array<float,9>,4> kHullBeams = {{
+    {{.50f,.69f,.89f,.98f,1.f,.91f,.73f,.44f,.075f}}, // rowing dinghy
+    {{.68f,.77f,.91f,.99f,1.f,.95f,.79f,.48f,.055f}}, // aluminum skiff
+    {{.62f,.75f,.89f,.97f,1.f,.97f,.86f,.57f,.065f}}, // coastal fisher
+    {{.73f,.84f,.94f,.99f,1.f,.99f,.91f,.67f,.11f}}   // commercial workboat
+}};
 struct DeckBounds {
     float half_width,bow,stern,inset;
+    unsigned profile;
+    float StationZ(size_t i)const{
+        return stern+(bow-stern)*kHullStations[i];
+    }
+    float HullWidth(size_t i)const{return half_width*kHullBeams[profile][i];}
+    double WalkingWidth(double z)const{
+        for(size_t i=1;i<kHullStations.size();++i){
+            const double end=StationZ(i);
+            if(z<=end){
+                const double start=StationZ(i-1);
+                const double t=std::clamp((z-start)/(end-start),0.,1.);
+                return std::max(0.,HullWidth(i-1)*(1.-t)+HullWidth(i)*t-inset);
+            }
+        }
+        return std::max(0.f,HullWidth(kHullStations.size()-1)-inset);
+    }
     bool Contains(double x,double z)const{
         return std::isfinite(x)&&std::isfinite(z)&&
-            x>=-half_width+inset&&x<=half_width-inset&&
-            z>=stern+inset&&z<=bow-inset;
+            z>=stern+inset&&z<=bow-inset&&std::abs(x)<=WalkingWidth(z);
     }
 };
 inline constexpr std::array<DeckBounds,4> kDecks={{
-    {.64f,.8f,-1.05f,.12f},{1.02f,1.7f,-2.25f,.14f},
-    {1.42f,2.55f,-3.8f,.16f},{2.72f,5.2f,-9.4f,.22f}
+    {.64f,.8f,-1.05f,.12f,0},{1.02f,1.7f,-2.25f,.14f,1},
+    {1.42f,2.55f,-3.8f,.16f,2},{2.72f,5.2f,-9.4f,.22f,3}
 }};
 struct HelmMount { const char* model;float x,y,z; };
 struct HelmLayout {
@@ -117,10 +143,10 @@ struct DeckPassenger {
         x=next_x;z=next_z;return true;
     }
     void Constrain(const DeckBounds& deck){
-        x=std::clamp(x,double(-deck.half_width+deck.inset),
-                       double(deck.half_width-deck.inset));
         z=std::clamp(z,double(deck.stern+deck.inset),
                        double(deck.bow-deck.inset));
+        const double width=deck.WalkingWidth(z);
+        x=std::clamp(x,-width,width);
     }
     std::array<double,2> World(const BoatPose& boat)const{
         const double s=std::sin(boat.heading),c=std::cos(boat.heading);

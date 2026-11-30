@@ -14,6 +14,11 @@ int main(){
     assert(first.indices==again.indices);
     assert(first.vertices.size()==again.vertices.size());
     assert(PackTerrainGles2(first).size()==1u);
+    const BoatTint red={190,0,0};
+    const auto painted=BuildBoatMesh(progress,&red);
+    assert(first.indices==painted.indices);
+    assert(std::any_of(painted.vertices.begin(),painted.vertices.end(),
+        [](const auto& v){return v.r>0&&v.g==0&&v.b==0;}));
     auto mounted=AssembleHelm(progress);
     assert(mounted.count==3u);
     progress.owned=HelmMask(HelmItem::Battery)|HelmMask(HelmItem::Sonar);
@@ -43,10 +48,43 @@ int main(){
         for(const auto& v:mesh->vertices)
             assert(std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z));
     }
+    for(const auto& deck:kDecks){
+        const auto hull=BuildBoatMesh({deck.profile,0});
+        // The largest half-width at floor level is the actual side of
+        // the rendered deck. The passenger must stay inside at every station.
+        for(size_t i=1;i+1<kHullStations.size();++i){
+            const float z=deck.StationZ(i);
+            double edge=0.;
+            for(const auto& v:hull.vertices)
+                if(near(v.y,kBoatDeckY)&&near(v.z,z))edge=std::max(edge,double(v.x));
+            assert(edge>deck.WalkingWidth(z));
+            if(z>=deck.stern+deck.inset&&z<=deck.bow-deck.inset)
+                assert(deck.Contains(deck.WalkingWidth(z),z));
+            assert(!deck.Contains(edge,z));
+        }
+        const double nose=deck.bow-deck.inset;
+        DeckPassenger passenger{deck.half_width,nose};
+        assert(!deck.Contains(passenger.x,passenger.z));
+        passenger.Constrain(deck);
+        assert(deck.Contains(passenger.x,passenger.z));
+    }
+    // Sloped rails, chamfers and motor caps must remain nondegenerate
+    // when emitted on the smallest hull and with the largest full fitout.
+    for(const auto* mesh:{&first,&trawler}){
+        for(size_t i=0;i<mesh->indices.size();i+=3){
+            const auto& a=mesh->vertices[mesh->indices[i]];
+            const auto& b=mesh->vertices[mesh->indices[i+1]];
+            const auto& c=mesh->vertices[mesh->indices[i+2]];
+            const float u=b.x-a.x,v=b.y-a.y,w=b.z-a.z;
+            const float x=c.x-a.x,y=c.y-a.y,z=c.z-a.z;
+            assert(std::hypot(v*z-w*y,w*x-u*z,u*y-v*x)>1.e-8f);
+        }
+    }
     BoatPose pose;
     pose.launched=true;pose.east=430010.;pose.north=6379990.;
     pose.heading=1.5707963267948966;
     const auto model=BoatModelMatrix(pose,430000.,6380000.,0.);
+    assert(model==BoatPlacementMatrix(pose.east,pose.north,pose.heading,430000.,6380000.,0.));
     assert(near(model[12],10.)&&near(model[13]+kBoatDeckY,.12)&&near(model[14],-10.));
     assert(near(model[0],0.)&&near(model[8],1.)&&near(model[2],-1.));
     const float x=2.f,z=3.f;

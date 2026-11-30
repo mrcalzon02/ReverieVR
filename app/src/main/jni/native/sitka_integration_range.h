@@ -15,6 +15,8 @@ inline double PracticeBerthHeading(unsigned hullTier) {
 // continue to own collision and the five-foot specimen reveal.
 void AddPracticeShore(reverie::sitka::TerrainMesh& mesh,
                       const std::vector<reverie::sitka::CitySite>& stops){
+    for(const auto& building : reverie::sitka::kPracticeBuildings)
+        reverie::sitka::AddPracticeBuilding(mesh,building);
     using Point=std::array<float,2>;
     const std::array<Point,4> inner={{{2,-9},{16,-9},{16,9},{2,9}}};
     const std::array<Point,4> outer={{{-.45f,-11.45f},{18.45f,-11.45f},
@@ -72,18 +74,13 @@ void* CreateIntegrationRange(const ReverieNativeHostV1* host) {
         auto state=std::make_unique<State>();
         state->host=host;
         state->integration_range=true;
-        // The freestanding, double-sided colored range marker is visible
-        // from the actual first-person spawn even before a controller/head
-        // pose is delivered. A horizontal ground alone would be edge-on in
-        // the initial no-controller GLES menu capture and appear blank.
         state->terrain.vertices={
             {-32.f,0.f,-24.f,52,92,70},{32.f,0.f,-24.f,52,92,70},
-            {32.f,0.f,24.f,76,108,80},{-32.f,0.f,24.f,76,108,80},
-            {-8.5f,.20f,-6.f,233,182,74},{-3.5f,.20f,-6.f,47,110,129},
-            {-3.5f,3.2f,-6.f,58,170,187},{-8.5f,3.2f,-6.f,238,201,90}
+            {32.f,0.f,24.f,76,108,80},{-32.f,0.f,24.f,76,108,80}
         };
-        state->terrain.indices={0u,1u,2u,0u,2u,3u,
-            4u,5u,6u,4u,6u,7u,4u,6u,5u,4u,7u,6u};
+        state->terrain.indices={0u,1u,2u,0u,2u,3u};
+        for(const auto& building : reverie::sitka::kPracticeBuildings)
+            state->shore_colliders.push_back(reverie::sitka::PracticeBuildingFootprint(building));
         reverie::sitka::Water bay;
         bay.id="test_water";bay.shape="SQUARE";
         bay.x=9.f;bay.z=0.f;bay.y=.15f;

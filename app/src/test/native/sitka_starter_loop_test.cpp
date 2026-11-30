@@ -263,9 +263,15 @@ int main(){
     auto* range=static_cast<State*>(Create(&host));
     assert(range&&range->integration_range);
     assert(range->walk_session&&range->skiff&&range->stream&&range->generated);
-    assert(range->terrain.indices.size()==18u);
+    assert(range->walk_session->GroundAt(-6.f,0.f).valid);
     assert(range->fishing_spots.size()==1u&&range->harbor_sites.size()==1u);
     assert(range->fishing.fishing.journal.fish_inventory[1]==1u);
+    // The office and net loft block walking through their walls. The public
+    // desk, service awning and approaches still use the original dry ground.
+    for(const auto& building:kPracticeBuildings)
+        assert(!range->walk_session->GroundAt(building.x,building.z).valid);
+    assert(range->walk_session->GroundAt(-5.f,0.f).valid);
+    assert(range->walk_session->GroundAt(-5.7f,-2.55f).valid);
     // Walk the production practice course with the real pad and hand inputs.
     // Returning to the desk is necessary to turn a logged find into a qualification.
     ReverieNativeInputV1 scout{};

@@ -5,6 +5,7 @@
 #include "sitka_crescent_harbor.h"
 #include "sitka_shore_geometry.h"
 #include "sitka_shore_detail.h"
+#include "sitka_practice_buildings.h"
 #include "sitka_shore_stream.h"
 #include "sitka_walk_graph.h"
 #include "sitka_free_roam.h"
@@ -124,6 +125,24 @@ struct State {
 };
 void Log(const ReverieNativeHostV1* host, const char* message) {
     ReverieNativeLogV1(host, REVERIE_NATIVE_LOG_ERROR, "SitkaTerrain", message);
+}
+void LoadSitkaSky(State& state){
+    auto& sky=state.horizon_art[0];
+    if(!reverie::native::horizon::Load(state.host,0u,sky))return;
+    // The shared Shingle Bay painting has treetops above its equator. Map
+    // just the cloud band onto our upper hemisphere; the mapped Sitka hills
+    // supply their own skyline. Copy downward once before the GLES upload.
+    const size_t row_bytes=size_t(sky.width)*4;
+    const unsigned horizon=sky.height/2;
+    for(unsigned y=horizon;y>0;--y){
+        std::copy_n(sky.rgba.data()+(y*7/8)*row_bytes,row_bytes,
+                    sky.rgba.data()+y*row_bytes);
+    }
+    // Continue the horizon haze below the eye line where the finite scene
+    // ends. Only the actual water mesh and land tiles provide surfaces.
+    for(unsigned y=horizon+1;y<sky.height;++y)
+        std::copy_n(sky.rgba.data()+horizon*row_bytes,row_bytes,
+                    sky.rgba.data()+y*row_bytes);
 }
 std::string ReadText(const ReverieNativeHostV1* host,const char* path,uint32_t limit){
     uint32_t size=0u;
@@ -307,7 +326,7 @@ void* Create(const ReverieNativeHostV1* host) {
     if(probe==REVERIE_NATIVE_SAVE_NOT_FOUND){
         State* state=static_cast<State*>(CreateIntegrationRange(host));
         if(!state)return nullptr;
-        reverie::native::horizon::Load(host,0u,state->horizon_art[0]);
+        LoadSitkaSky(*state);
         // The real NOAA/USGS archive is an OPTIONAL source-backed map view.
         // No unknown marine water or false harbor spawn is inserted into play.
         uint32_t index_size=0u;
@@ -372,9 +391,8 @@ void* Create(const ReverieNativeHostV1* host) {
     try {
         State* state = new State;
         state->host = host;
-        // Optional *sky-only* generated atmosphere. A painted coastline
-        // is not Sitka geography; the lower hemisphere is never drawn.
-        reverie::native::horizon::Load(host,0u,state->horizon_art[0]);
+        // Optional generated cloud band behind the actual geography.
+        LoadSitkaSky(*state);
         try {
             state->terrain=reverie::sitka::ParseTerrainMesh(bytes.data(),bytes.size());
             // Optional, strictly scoped, source-anchored shore massing.
@@ -1560,7 +1578,7 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
         float angled[16];
         ReverieNativeMat4Multiply(angled,tilt,shift);
         ReverieNativeMat4Multiply(camera.view,eye->view,angled);
-        if(deck_view&&!state->horizon_gpu.RenderEye(eye,0u,false,true))return 0;
+        if(deck_view&&!state->horizon_gpu.RenderEye(eye,0u,false))return 0;
         if(!state->geo_gl.RenderEye(&camera))return 0;
         const auto station=state->fishing.fishing.journal.chart_stations;
         if(dock){
@@ -1631,9 +1649,7 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
         if(!state->walk_session->ShiftEye(eye,shifted))return 0;
         world_eye=&shifted;
     }
-    // Draw only the atmospheric upper hemisphere. Never paint fictional
-    // Shingle Bay coastlines over survey-backed Sitka shoreline/harbor data.
-    if(!state->horizon_gpu.RenderEye(world_eye,0u,false,true))return 0;
+    if(!state->horizon_gpu.RenderEye(world_eye,0u,false))return 0;
     if(!state->gl.RenderEye(world_eye)||
        !state->water_gl.RenderEye(world_eye))return 0;
     if(state->shore_stream && state->shore_stream->visible_count()>0u &&
@@ -1674,7 +1690,16 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
             if(!state->harbor_text.Draw(mvp,true))return 0;
         }
     }
-    if(!aboard)return 1;
+    if(!aboard){
+        if(!state->skiff)return 1;
+        const auto& berth=state->skiff->LaunchPoint();
+        const auto* water=reverie::sitka::SitkaNamedWorldWater(state->waters,berth.water_id,
+            state->terrain.origin_east,state->terrain.origin_north,berth.east,berth.north);
+        if(!water||std::abs(water->y)>100.f)return 1;
+        boat_model=reverie::sitka::BoatPlacementMatrix(berth.east,berth.north,berth.heading,
+            state->terrain.origin_east,state->terrain.origin_north,water->y);
+        return state->boat_gl.RenderEye(world_eye,boat_model.data())?1:0;
+    }
     if(!state->boat_gl.RenderEye(world_eye,boat_model.data()))return 0;
     float vp[16],mvp[16];
     ReverieNativeMat4Multiply(vp,world_eye->projection,world_eye->view);

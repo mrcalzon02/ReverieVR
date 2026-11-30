@@ -32,3 +32,23 @@ after generating both models and all 24-frame previews.
 collision decks, buoyancy, interactive equipment and device acceptance.
 Model preview water is illustrative and the 18 visual variants are
 not eighteen native navigation profiles.
+
+## Playable native boats · November 30, 2026
+
+The native helm and Crescent moorings now draw four runtime hulls from
+`sitka_boat_mesh.h`. Nine sections per hull shape the transom, chine,
+keel and rising bow. Each class has its own beam curve, paint and deck
+finish. The deck-boundary checks use the same sections as the mesh.
+The saved progression still selects a dinghy, skiff, coastal pilothouse
+or commercial trawler and its purchased equipment.
+
+The dinghy has a stern thwart. Larger craft carry a service hatch. Buying
+the roof adds a crowned canopy on the skiff or a raked window frame and
+open companionway on larger hulls. The motor has a chamfered cowl and the
+commercial winch adds a rope drum, lifting frame and sheave. Surface tones
+are baked once as vertex colors for the existing GLES2 renderer.
+
+Each bare hull with helm uses 390 triangles. With all fittings available
+for its tier, the dinghy uses 482, skiff 750, pilothouse 920 and trawler
+1,196 triangles. Each fits a single 16-bit batch. The eighteen OBJ
+studies above remain available as separate source models.
