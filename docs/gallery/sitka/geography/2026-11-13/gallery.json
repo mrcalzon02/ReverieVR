@@ -1,9 +1,9 @@
 {
   "assets": [
     {
-      "bytes": 44317,
+      "bytes": 67288,
       "file": "sitka-noaa-usgs-gles2-stereo.png",
-      "sha256": "ac50206ce1f2d6d3c831b92c0bef5c7d3d87b3f0c92657ae69b7d8e4a38b6483",
+      "sha256": "1ca635b009b3082f182a5805be209662bffa72a0728de2e5dfd0bcd1b8d2d621",
       "size": [
         512,
         256
@@ -12,6 +12,6 @@
   ],
   "format": "reverievr-development-gallery-v1",
   "license": "USGS US Government public domain numeric terrain; NOAA chart source with attribution; licensed Lato SIL OFL",
-  "source_commit": "2b709eabdfeb309a33eadfc7bb8c6864a4668793",
+  "source_commit": "b723cdafa3a6db9b38344b270620d67f0c9dbd41",
   "source_kind": "ACTUAL C++ module+Mesa GLES2 two-eye render of verified NOAA ENC chart land and USGS 3DEP meshes, not Google imagery"
 }
