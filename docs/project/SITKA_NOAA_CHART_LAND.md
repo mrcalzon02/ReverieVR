@@ -59,6 +59,15 @@ data/sitka/geography/generated/noaa-enc-chart-land-v1/
 
 The staged sixteen-tile archive now supplies a three-station chart survey within the unified native game. The chart displays four resident tiles around the cursor, checks the source vertex for each station in the rendering regression, and records completed observations in the fishing journal. The game awards harbor credits for each filed station. [Coordinates, controls, source scope and save compatibility](SITKA.md#crescent-harbor-chart-survey-and-practice-shore-november-16-2026).
 
+## Reading the relief from Crescent Harbor and the chart
+
+The native game shades northwest-facing slopes more brightly so ridges and
+recesses remain readable at headset resolution. The low-green to high-tan
+elevation scale still applies. Slope is calculated from the indexed USGS
+land surface inside the NOAA chart mask when a tile loads. It fades to the
+common elevation color at the tile edge so adjacent tiles meet cleanly.
+Both eyes share the resulting vertex colors and the original triangle mesh.
+
 ## Gameplay acceptance at the original import
 
 Source-masked land meshes are not yet a live multi-tile ReverieVR world.

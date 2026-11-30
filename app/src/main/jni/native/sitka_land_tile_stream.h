@@ -52,14 +52,43 @@ inline uint32_t LandTileCrc32(const std::string& bytes) {
     return crc^0xffffffffu;
 }
 
-// Hypsometric tint for the inspection view only. Apply after source validation
-// to cached vertices. Equal elevations on neighboring tile edges stay identical.
-inline void TintLandByElevation(TerrainVertex& point){
-    const float low=std::clamp((point.y+2.f)/16.f,0.f,1.f);
-    const float high=std::clamp((point.y-14.f)/50.f,0.f,1.f);
-    point.r=uint8_t(std::lround(39.f+66.f*low+116.f*high));
-    point.g=uint8_t(std::lround(89.f+60.f*low+37.f*high));
-    point.b=uint8_t(std::lround(79.f+8.f*low+43.f*high));
+// Bake relief into the existing RGB stream while each NOAA-masked 3DEP tile
+// is admitted. Only emitted land triangles contribute to the slope, so
+// missing coastal DEM samples never become a fictitious wall at sea level.
+inline void ShadeChartLand(TerrainMesh& mesh,float extent) {
+    std::vector<std::array<float,3>> normals(mesh.vertices.size(), {0.f,0.f,0.f});
+    for(size_t i=0;i<mesh.indices.size();i+=3u){
+        const auto& a=mesh.vertices[mesh.indices[i]];
+        const auto& b=mesh.vertices[mesh.indices[i+1u]];
+        const auto& c=mesh.vertices[mesh.indices[i+2u]];
+        const float ux=b.x-a.x,uy=b.y-a.y,uz=b.z-a.z;
+        const float vx=c.x-a.x,vy=c.y-a.y,vz=c.z-a.z;
+        const float ny=uz*vx-ux*vz;
+        const float up=ny<0.f?-1.f:1.f;
+        const float nx=up*(uy*vz-uz*vy),nz=up*(ux*vy-uy*vx);
+        for(size_t corner=0;corner<3u;++corner){
+            auto& n=normals[mesh.indices[i+corner]];
+            n[0]+=nx;n[1]+=std::abs(ny);n[2]+=nz;
+        }
+    }
+    for(size_t i=0;i<mesh.vertices.size();++i){
+        auto& p=mesh.vertices[i];
+        const auto& n=normals[i];
+        const float length=std::max(1.e-6f,std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]));
+        // Fixed northwest light. Two 4 m source samples soften the transition
+        // to the shared elevation color where no adjacent tile is resident.
+        const float edge=std::min({p.x,extent-p.x,-p.z,extent+p.z});
+        const float weight=std::clamp(edge/8.f,0.f,1.f);
+        const float light=1.f+weight*(-.41f*n[0]+.32f*n[2])/length;
+        const float low=std::clamp((p.y+2.f)/16.f,0.f,1.f);
+        const float high=std::clamp((p.y-14.f)/50.f,0.f,1.f);
+        const auto channel=[light](float value){
+            return static_cast<uint8_t>(std::lround(std::min(255.f,value*light)));
+        };
+        p.r=channel(39.f+66.f*low+116.f*high);
+        p.g=channel(89.f+60.f*low+37.f*high);
+        p.b=channel(79.f+8.f*low+43.f*high);
+    }
 }
 
 class LandTileStream {
@@ -208,14 +237,14 @@ public:
                     throw std::invalid_argument("tile origin/count different from index");
                 const float dx=static_cast<float>(record.east-west_);
                 const float dz=static_cast<float>(record.north-north_);
-                for(auto& p:mesh.vertices){
+                for(const auto& p:mesh.vertices){
                     if(p.x < -.01f||p.x > size_+.01f||
                        p.z < -float(size_)-.01f||p.z > .01f||
                        p.y < -150.f||p.y > 6000.f)
                         throw std::invalid_argument("tile vertex outside sourced geographic bounds");
-                    TintLandByElevation(p);
-                    p.x+=dx;p.z+=dz;
                 }
+                ShadeChartLand(mesh,static_cast<float>(size_));
+                for(auto& p:mesh.vertices){p.x+=dx;p.z+=dz;}
                 mesh.origin_east=west_;
                 mesh.origin_north=north_;
                 Slot* slot=Victim();

@@ -56,6 +56,7 @@ struct State {
     reverie::sitka::TerrainMesh crescent_deck;
     reverie::sitka::TerrainGl crescent_gl,crescent_line;
     bool crescent_chord_held=false;
+    bool crescent_deck_view=false;
     bool chart_route=false,chart_primary_held=false;
     std::string chart_caption;
     bool geo_view=false,geo_chord_held=false;
@@ -174,6 +175,15 @@ void UpdateCrescent(State& state,const ReverieNativeInputV1& input,bool pressed,
     auto& session=state.fishing;
     auto& j=session.fishing.journal;
     const bool active=session.fishing.phase!=FishingPhase::Ready;
+    if(!active && !input.primary_down && !input.secondary_down &&
+       std::abs(input.move_y)<.25f && std::abs(input.move_x)>.8f){
+        const bool deck_view=input.move_x>0.f;
+        if(deck_view!=state.crescent_deck_view){
+            state.crescent_deck_view=deck_view;
+            ReverieNativeRequestFeedbackV1(state.host,REVERIE_NATIVE_FEEDBACK_ACTIVATION);
+        }
+        return;
+    }
     if(active||(pressed&&CrescentCanCast(j.crescent_cm*.01f)&&!input.secondary_down)){
         // Edge qualification is shared with the dock controls. Synchronize the
         // fishing session before its first cast if the previous click was ashore.
@@ -239,7 +249,8 @@ void UpdateChartCaption(State& state){
                 std::to_string(int(std::ceil(std::abs(distance))))+" M TO CAST MARK";
         }
         record=state.fishing.write_failed?"SAVE PENDING / RETRY ON EXIT":
-            "CITY OF SITKA DOCKS  /  "+std::to_string(j.credits)+" CR";
+            std::to_string(j.credits)+" CR  /  "+(fishing?"CITY OF SITKA DOCKS":
+                state.crescent_deck_view?"PAD LEFT: OVERVIEW":"PAD RIGHT: DECK VIEW");
         if(!fishing&&!at_mark)controls="PAD UP / DOWN: WALK    VOL UP + LEFT: LEAVE";
     }else if(state.chart_route){
         title="CHART SURVEY   "+std::to_string(visited)+" / "+std::to_string(kChartStations);
@@ -296,6 +307,7 @@ void* Create(const ReverieNativeHostV1* host) {
     if(probe==REVERIE_NATIVE_SAVE_NOT_FOUND){
         State* state=static_cast<State*>(CreateIntegrationRange(host));
         if(!state)return nullptr;
+        reverie::native::horizon::Load(host,0u,state->horizon_art[0]);
         // The real NOAA/USGS archive is an OPTIONAL source-backed map view.
         // No unknown marine water or false harbor spawn is inserted into play.
         uint32_t index_size=0u;
@@ -1522,15 +1534,20 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
         const float x=float(state->geo_east-state->geo_tiles->origin_east());
         const float z=float(state->geo_north-state->geo_tiles->origin_north());
         const bool dock=OnCrescent(*state);
+        const bool deck_view=dock&&state->crescent_deck_view;
         const float heading=dock?-1.f:1.f;
         const bool angling=dock&&state->fishing.fishing.phase!=reverie::sitka::FishingPhase::Ready;
         const float sound_x=dock?float(state->crescent_deck.origin_east-state->geo_tiles->origin_east())+
             reverie::sitka::kCrescentSounding.east:0.f;
         const float sound_z=dock?float(state->crescent_deck.origin_north-state->geo_tiles->origin_north())+
             reverie::sitka::kCrescentSounding.north:0.f;
-        const float follow_x=angling?(sound_x+x)*.5f:x,follow_z=angling?(sound_z+z)*.5f:z;
-        const float altitude=dock?(angling?19.f:15.f):state->geo_altitude;
-        const float pitch=dock?.88f:.70f,c=std::cos(pitch),s=std::sin(pitch);
+        const bool frame_cast=angling&&!deck_view;
+        const float follow_x=frame_cast?(sound_x+x)*.5f:x,follow_z=frame_cast?(sound_z+z)*.5f:z;
+        // Float top is at 0.85 m in this authored vertical frame. At deck
+        // height the player owns pitch/yaw and looks from the actual walker.
+        const float altitude=deck_view?.85f+1.59f:dock?(angling?19.f:15.f):state->geo_altitude;
+        const float pitch=deck_view?0.f:dock?.88f:.70f,c=std::cos(pitch),s=std::sin(pitch);
+        const float pullback=deck_view?0.f:altitude*c/s;
         const float tilt[16]={
             1.f,0.f,0.f,0.f, 0.f,c,s,0.f,
             0.f,-s,c,0.f, 0.f,0.f,0.f,1.f
@@ -1538,11 +1555,12 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
         const float shift[16]={
             heading,0.f,0.f,0.f, 0.f,1.f,0.f,0.f,
             0.f,0.f,-heading,0.f,
-            -follow_x*heading,-altitude,follow_z*heading-altitude*c/s,1.f
+            -follow_x*heading,-altitude,follow_z*heading-pullback,1.f
         };
         float angled[16];
         ReverieNativeMat4Multiply(angled,tilt,shift);
         ReverieNativeMat4Multiply(camera.view,eye->view,angled);
+        if(deck_view&&!state->horizon_gpu.RenderEye(eye,0u,false,true))return 0;
         if(!state->geo_gl.RenderEye(&camera))return 0;
         const auto station=state->fishing.fishing.journal.chart_stations;
         if(dock){
@@ -1552,7 +1570,7 @@ int32_t RenderEye(void* instance, const ReverieNativeEyeV1* eye) {
             if(!state->crescent_gl.RenderEye(&camera,placement))return 0;
             // The small gold pin is the walker; teal deck squares are stops.
             const float person[16]={.075f,0,0,0,0,.09f,0,0,0,0,.075f,0,x,.92f,z,1};
-            if(!state->chart_pin.RenderEye(&camera,person))return 0;
+            if(!deck_view&&!state->chart_pin.RenderEye(&camera,person))return 0;
             if(angling){
                 const auto& fish=state->fishing.fishing;
                 const float reach=1.f-fish.reel;

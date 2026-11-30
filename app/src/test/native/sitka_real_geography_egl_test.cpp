@@ -64,7 +64,7 @@ void LogLine(int32_t level,const char* tag,const char* message) {
 }
 
 int main(int argc,char** argv){
-    assert(argc>=3&&argc<=5);
+    assert(argc>=3&&argc<=6);
     asset_root=argv[1];
     const char* capture=argv[2];
     const EGLDisplay display=eglGetDisplay(EGL_DEFAULT_DISPLAY);
@@ -291,6 +291,24 @@ int main(int argc,char** argv){
     const auto& stops=reverie::sitka::CrescentDistances();
     walk_to(stops[4]);assert(state->chart_caption.find("BERTH 2-4")!=std::string::npos);
     draw_eyes();if(argc>=4)write_capture(argv[3]);
+    const auto overview=rgba;
+    const auto berth_position=state->fishing.fishing.journal.crescent_cm;
+    input.move_x=1.f;step(0);step(0);
+    assert(state->crescent_deck_view&&stage()==1);
+    assert(state->fishing.fishing.journal.crescent_cm==berth_position);
+    assert(state->chart_caption.find("PAD LEFT: OVERVIEW")!=std::string::npos);
+    draw_eyes();if(argc>=6)write_capture(argv[5]);
+    for(int eye=0;eye<2;++eye){
+        unsigned changed=0;
+        for(int y=100;y<155;++y)for(int x=45;x<210;++x){
+            const size_t p=(size_t(y)*512+eye*256+x)*4;
+            if(!std::equal(rgba.begin()+p,rgba.begin()+p+3,overview.begin()+p))++changed;
+        }
+        assert(changed>500);
+    }
+    input.move_x=-1.f;step(0);assert(!state->crescent_deck_view);
+    input.move_x=0.f;step(0);
+    draw_eyes();assert(rgba==overview);
     select();assert(stage()==2);
     walk_to(stops[4]+12.f);const auto midway=state->fishing.fishing.journal.crescent_cm;
     Pause(state);ReleaseGl(state);Destroy(state);

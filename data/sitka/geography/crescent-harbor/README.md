@@ -2,6 +2,8 @@
 
 From shore, hold Volume Up and touch the left side of the pad to travel to the Crescent Harbor gangway. Pad up walks toward the finger floats. Pad down walks back to shore. Select takes the net bundle, signs it over alongside berth 2-4, delivers tags alongside berth 2-10 and files the receipt at the gangway. Filing pays 60 credits once, up to the existing purse cap. The same travel chord returns to the practice bay. Volume Up and pad right still opens the NOAA/USGS survey from the bay.
 
+On the Crescent float, touch the right edge of the pad to look around from deck height. Touch the left edge for the overhead view. Pad up and down walk the same measured route in either view. Select still handles the delivery and the marked cast.
+
 The centerline is 124.498 m each way. Its points are in metres relative to UTM 480000 E, 6322900 N (EPSG:32608). The gangway is municipal Docks feature 31. The connected main float and fingers are feature 38. The walker's handoffs are on the deck alongside the two moorings. The moorings themselves are the city's Slip Points features 2534 (2-4) and 2540 (2-10). All segments and their 0.30 m buffer fit inside the union of the municipal footprint polygons. The other floats appear in the harbor view. The current walking route serves Float 2.
 
 ## Geometry and provenance

@@ -29,7 +29,28 @@ static void ChangeOne(std::string& text,const std::string& before,
     text.replace(i,before.size(),after);
 }
 
+// A pair of synthetic hills checks lighting at identical elevations. Repeat
+// at a common tile edge to rule out a lighting seam during streaming.
+static void CheckRelief(){
+    using namespace reverie::sitka;
+    const auto slope=[](float rise,bool reversed,float start){
+        TerrainMesh mesh;
+        mesh.vertices={{start,12.f,-40.f,0,0,0},{start+4.f,12.f+rise,-40.f,0,0,0},
+                       {start,12.f,-44.f,0,0,0}};
+        mesh.indices=reversed?std::vector<uint32_t>{2,1,0}:std::vector<uint32_t>{0,1,2};
+        ShadeChartLand(mesh,512.f);
+        return mesh.vertices.front();
+    };
+    const auto east=slope(4.f,false,32.f),west=slope(-4.f,false,32.f);
+    const auto flat=slope(0.f,false,32.f),reversed=slope(4.f,true,32.f);
+    assert(east.r>flat.r&&west.r<flat.r);
+    assert(east.r==reversed.r&&east.g==reversed.g&&east.b==reversed.b);
+    const auto edge=slope(4.f,false,0.f);
+    assert(edge.r==flat.r&&edge.g==flat.g&&edge.b==flat.b);
+}
+
 int main(int argc,char** argv){
+    CheckRelief();
     assert(argc==2);
     const std::string root=argv[1];
     const std::string index=Read(root+"/sitka/coast/index.txt");
