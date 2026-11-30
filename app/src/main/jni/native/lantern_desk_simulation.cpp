@@ -20,6 +20,7 @@ Assessment ObservedCase(Sector sector, bool follow_up) {
     case Sector::RailApproach: return follow_up ? Assessment::NoContact : Assessment::VehicleColumn;
     case Sector::Orchard: return follow_up ? Assessment::VehicleColumn : Assessment::NoContact;
     case Sector::RiverCrossing: return follow_up ? Assessment::NoContact : Assessment::BridgeDamage;
+    case Sector::FreightDepot: return Assessment::VehicleColumn; // matching legacy rail print
     }
     return Assessment::NoContact;
 }
@@ -35,7 +36,7 @@ void MakePhotograph(Sector sector, bool follow_up, Photograph *p) {
     // A low-resolution, reproducible camera capture. The silhouettes are
     // evidence, never a hidden truth label supplied to the analyst.
     const auto observed = ObservedCase(sector, follow_up);
-    if (sector == Sector::RailApproach) {
+    if (sector == Sector::RailApproach || sector == Sector::FreightDepot) {
         p->clarity = 94;
         Line(p, 1, 14, 12); Line(p, 1, 14, 13);
     } else if (sector == Sector::Orchard) {
@@ -66,14 +67,11 @@ void MakePhotograph(Sector sector, bool follow_up, Photograph *p) {
               static_cast<int>((seed >> 8) & 15u));
     }
 }
-bool KnownSector(Sector sector) {
-    return sector == Sector::RailApproach || sector == Sector::Orchard
-        || sector == Sector::RiverCrossing;
-}
 }  // namespace
 
 bool Simulation::AssignRecon(Sector sector) {
-    if (phase_ != Phase::Briefing || !KnownSector(sector)) return false;
+    if (phase_ != Phase::Briefing ||
+        static_cast<unsigned>(sector)>=static_cast<unsigned>(briefing_sector_count())) return false;
     selected_ = sector;
     phase_ = Phase::InFlight;
     return true;
@@ -128,7 +126,7 @@ bool Simulation::SettleReport(Assessment assessment, Assessment observed,
 bool Simulation::NextSortie() {
     if(phase_!=Phase::Filed)return false;
     filed_sectors_ |= SectorBit(selected_);
-    follow_up_sectors_ ^= SectorBit(selected_);
+    if(selected_!=Sector::FreightDepot)follow_up_sectors_ ^= SectorBit(selected_);
     phase_=Phase::Briefing;selected_=Sector::RailApproach;
     photo_=Photograph{};last_report_=ReportResult{};
     filed_observed_.reset();filed_assessment_=Assessment::NoContact;

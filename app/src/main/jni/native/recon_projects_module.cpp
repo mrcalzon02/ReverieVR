@@ -271,7 +271,7 @@ void DrawRidgeTrail(State *s){
 #endif
 int Choices(const State *s){
 #if RECON_PROJECT_KIND == 0
-    if(s->simulation.phase()==sim::Phase::Briefing)return 3;
+    if(s->simulation.phase()==sim::Phase::Briefing)return s->simulation.briefing_sector_count();
     if(s->simulation.phase()==sim::Phase::PhotoReady)return 4;
 #else
     if(s->confirmRefit)return 2;
@@ -306,12 +306,13 @@ void DrawBoard(State *s){
 #if RECON_PROJECT_KIND == 0
     switch(s->simulation.phase()){
     case sim::Phase::Briefing:{
-        const char *labels[]={"RAIL APPROACH","ORCHARD","RIVER CROSSING"};
+        const char *labels[]={"RAIL APPROACH","ORCHARD","RIVER CROSSING","FREIGHT DEPOT"};
         Text(s,"CHOOSE RECON SECTOR",.92f,.039f,.75f,.89f,.95f);
         std::snprintf(text,sizeof(text),"TOTAL TRUST %+d / EFFECT %+d",
             s->simulation.credibility(),s->simulation.operational_effect());
         Text(s,text,.45f,.031f,.80f,.89f,.87f);
-        Text(s,labels[s->choice%3],-.22f,.055f,1.f,.81f,.37f);
+        Text(s,labels[s->choice%Choices(s)],-.22f,.055f,1.f,.81f,.37f);
+        if(s->choice==3)Text(s,"LATE SURVEY  /  ONE SORTIE",-.53f,.029f,.72f,.89f,.89f);
         Text(s,"SELECT TO DISPATCH",-.89f,.037f,.79f,.90f,.89f);
         break;
     }
@@ -329,7 +330,7 @@ void DrawBoard(State *s){
                 s->simulation.credibility(),s->simulation.operational_effect());
             Text(s,text,.99f,.034f,.79f,.91f,.96f);
         }else{
-            const char *sectors[]={"RAIL APPROACH","ORCHARD","RIVER CROSSING"};
+            const char *sectors[]={"RAIL APPROACH","ORCHARD","RIVER CROSSING","FREIGHT DEPOT"};
             // The original percentage describes the symbolic tutorial
             // film, not actual recorded weather/optical detail. Report
             // the real developed print size rather than fabricated clarity.
@@ -475,15 +476,19 @@ constexpr char kSaveSlot[]="session-v1.bin";
 
 using Terrain=reverie::lantern::tiles::Tile;
 namespace tile=reverie::lantern::tiles;
-constexpr std::array<uint16_t,3> kInitialThreeLocations={
+constexpr std::array<uint16_t,4> kReconLocations={
     237u,  // original rail village and uplands, all war visits
     379u,  // permanent orchard/hedgerow countryside
-    240u   // the same physical river crossing, damage repaired later
+    240u,  // same physical river crossing, damage repaired later
+    521u   // late Freight Depot assignment, a separate sealed tile
 };
+constexpr int64_t CaptureTick(sim::Sector sector,bool followUp){
+    return sector==sim::Sector::FreightDepot?3000:followUp?2000:1000;
+}
 bool EnsureGround(State* s,sim::Sector sector){
     const unsigned location=static_cast<unsigned>(sector);
-    if(location>=kInitialThreeLocations.size())return false;
-    const uint16_t id=kInitialThreeLocations[location];
+    if(location>=kReconLocations.size())return false;
+    const uint16_t id=kReconLocations[location];
     if(s->activeTileId==id)return true;
     if(!s->host||
        s->host->struct_size<REVERIE_NATIVE_HOST_V1_ASSET_MIN_SIZE||
@@ -510,9 +515,8 @@ bool EnsureGround(State* s,sim::Sector sector){
     return true;
 }
 std::vector<tile::WarOrder> AuthoredStarterOrders(sim::Sector sector,uint16_t location){
-    // A narrow adapter for THREE already-authored Lantern tutorial cases.
-    // Future persistent world war orders must replace this fixture, not
-    // replace terrain. 1953 operational state is kept off the player HUD.
+    // All tutorial orders are scheduled before any photo or report.
+    // Future persistent world orders will replace this authored timetable.
     std::vector<tile::WarOrder> orders;
     if(sector==sim::Sector::RailApproach){
         for(uint32_t i=0;i<4;++i)
@@ -528,6 +532,12 @@ std::vector<tile::WarOrder> AuthoredStarterOrders(sim::Sector sector,uint16_t lo
                 i==0?tile::Doctrine::UnderFoliage:tile::Doctrine::Exposed,
                 1575+int64_t(i)*75,2500+int64_t(i)*75,
                 0,1,1,1});
+    }else if(sector==sim::Sector::FreightDepot){
+        for(uint32_t i=0;i<3;++i)
+            orders.push_back({3001u+i,location,tile::UnitType::Truck,
+                tile::Activity::Transit,tile::Doctrine::Exposed,
+                2680+int64_t(i)*90,3300+int64_t(i)*90,
+                0,1,1,1});
     }
     return orders;
 }
@@ -536,13 +546,13 @@ bool EnsureTutorialWar(State* s){
     if(s->tutorialWar.started)return true;
     reverie::lantern::war::Campaign next;
     if(!next.Start(0x63119ad7u,0))return false;
-    for(size_t index=0;index<kInitialThreeLocations.size();++index){
+    for(size_t index=0;index<kReconLocations.size();++index){
         uint16_t location=tile::kUnassigned;
-        if(!next.LocationForTile(kInitialThreeLocations[index],&location))return false;
+        if(!next.LocationForTile(kReconLocations[index],&location))return false;
         for(const auto& order:AuthoredStarterOrders(static_cast<sim::Sector>(index),location))
             if(!next.ScheduleFutureOrder(order))return false;
     }
-    if(!next.Advance(2000))return false;
+    if(!next.Advance(CaptureTick(sim::Sector::FreightDepot,false)))return false;
     s->tutorialWar=std::move(next);
     return true;
 }
@@ -553,13 +563,13 @@ bool CapturedWorldPlate(State* s,sim::Sector sector,bool second,
     const unsigned location=static_cast<unsigned>(sector); // legacy lighting only
     uint16_t historicalLocation=tile::kUnassigned;
     if(!s->tutorialWar.LocationForTile(s->activeTile.id,&historicalLocation))return false;
-    const int64_t photographedAt=second?2000:1000;
+    const int64_t photographedAt=CaptureTick(sector,second);
     std::vector<tile::PlacedUnit> present;
     if(!s->tutorialWar.Snapshot(historicalLocation,photographedAt,s->activeTile,&present))
         return false;
     tile::Celestial time{};
     time.day_of_year=112+int(location)*29;
-    time.local_hour=second?14.2f:9.5f;
+    time.local_hour=sector==sim::Sector::FreightDepot?16.3f:second?14.2f:9.5f;
     time.moon_phase=.15f+.16f*location;
     time.cloud_attenuation=second?.42f:.18f;
     time.buildings_lit=false;
@@ -603,8 +613,11 @@ void StagePhotographicEvidence(State* s){
         s->photoRenderer.Decorate(s->photoPins);
         return;
     }
-    const auto scene=static_cast<reverie::lantern::nadir::Scene>(
-        static_cast<unsigned>(s->photo.sector));
+    // The late assignment's old-pack fallback is the matching legacy
+    // convoy exercise, never a new permanent tile synthesized at runtime.
+    const auto scene=s->photo.sector==sim::Sector::FreightDepot
+        ?reverie::lantern::nadir::Scene::Rail
+        :static_cast<reverie::lantern::nadir::Scene>(static_cast<unsigned>(s->photo.sector));
     s->capturedObservation.reset();
     const auto makePhoto=[&](bool second,
                              reverie::lantern::capture::GrayPlate* output,

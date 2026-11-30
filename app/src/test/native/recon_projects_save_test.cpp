@@ -109,7 +109,43 @@ static void TestHistoricalSettlementCheckpoint() {
     assert(restored.simulation.NextSortie() && Bytes(restored)[8]==4u);
     std::puts("PASS Lantern V5 captured settlement and strict V1–V4 compatibility");
 }
+static void TestLateAssignmentCheckpoint() {
+    using namespace reverie::lantern;
+    LanternState state;
+    auto& sim=state.simulation;
+    ReportResult result;
+    assert(!sim.AssignRecon(Sector::FreightDepot));
+    for(const auto region : {Sector::RailApproach,Sector::Orchard,Sector::RiverCrossing}){
+        assert(sim.AssignRecon(region)&&sim.CompleteRecon());
+        assert(sim.SubmitReport(Assessment::NoContact,&result)&&sim.NextSortie());
+    }
+    assert(sim.briefing_sector_count()==4);
+    state.choice=3;
+    const auto briefing=Bytes(state);
+    assert(briefing[8]==6u);
+    LanternState reopened;
+    assert(Checkpoint::Decode(&reopened,briefing.data(),briefing.size())&&Bytes(reopened)==briefing);
+    auto bad=briefing;bad[66]=3u;Rehash(bad);
+    assert(!Checkpoint::Decode(&reopened,bad.data(),bad.size())&&Bytes(reopened)==briefing);
+    bad=briefing;bad[8]=5;Rehash(bad);
+    assert(!Checkpoint::Decode(&reopened,bad.data(),bad.size()));
+    state.choice=0;
+    assert(sim.AssignRecon(Sector::FreightDepot)&&sim.CompleteRecon());
+    assert(sim.SubmitCapturedReport(Assessment::VehicleColumn,Assessment::VehicleColumn,&result));
+    const auto filed=Bytes(state);
+    assert(filed[8]==6u && filed[103]==1u);
+    assert(Checkpoint::Decode(&reopened,filed.data(),filed.size())&&Bytes(reopened)==filed);
+    bad=filed;bad[103]=0;Rehash(bad);
+    assert(!Checkpoint::Decode(&reopened,bad.data(),bad.size())&&Bytes(reopened)==filed);
+    assert(reopened.simulation.NextSortie()&&!reopened.simulation.AssignRecon(Sector::FreightDepot));
+    auto done=Bytes(reopened);
+    assert(done[8]==6u&&done[66]==15u&&done[103]==0u);
+    assert(Checkpoint::Decode(&state,done.data(),done.size())&&Bytes(state)==done);
+    std::puts("PASS Lantern V6 late assignment unlock, settlement, reload and one-sortie limit");
+}
+
 int main(){
+    TestLateAssignmentCheckpoint();
     TestHistoricalSettlementCheckpoint();
     assert(Bytes(LanternState{})[8]==4u);
     assert(Bytes(ForwardState{})[8]==3u);

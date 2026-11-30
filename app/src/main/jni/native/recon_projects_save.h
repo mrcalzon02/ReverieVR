@@ -33,8 +33,13 @@ public:
         b[67]=state.crop_x;b[68]=state.crop_y;
         // Lantern V4 uses existing reserved bytes; Forward remains V3.
         for(size_t row=0;row<16;++row)Put16(&b[69+row*2],state.pins[row]);
+        const bool extended=s.selected_==lantern::Sector::FreightDepot ||
+            (s.filed_sectors_&lantern::Simulation::kDepotBit)!=0u ||
+            (s.phase_==lantern::Phase::Briefing && state.choice==3u);
+        if(extended)b[8]=6;
         if(s.filed_observed_){
-            b[8]=5;
+            if(extended)b[103]=1;
+            else b[8]=5;
             b[101]=static_cast<uint8_t>(*s.filed_observed_);
             b[102]=static_cast<uint8_t>(s.filed_assessment_);
         }
@@ -42,7 +47,9 @@ public:
     }
     static bool Decode(LanternState* output,const uint8_t* b,size_t size){
         if(!output||!Header(b,size,0)||
-           !Padding(b,b[8]==1?65:b[8]==2?66:b[8]==3?69:b[8]==4?101:103))
+           !Padding(b,b[8]==1?65:b[8]==2?66:b[8]==3?69:b[8]==4?101:b[8]==5?103:104) ||
+           (b[8]<6 && (b[13]>2 || b[14]>2 || b[66]>7 || (b[12]==0 && b[64]>2))) ||
+           (b[8]==6 && (b[103]>1 || (!b[103]&&(b[101]||b[102])))))
             return false;
         LanternState next;auto& s=next.simulation;
         s.phase_=static_cast<lantern::Phase>(b[12]);s.selected_=static_cast<lantern::Sector>(b[13]);
@@ -57,7 +64,7 @@ public:
         if(b[8]>=3){next.crop_x=b[67];next.crop_y=b[68];}
         if(b[8]>=4)
             for(size_t row=0;row<16;++row)next.pins[row]=Get16(&b[69+row*2]);
-        if(b[8]==5){
+        if(b[8]==5 || (b[8]==6 && b[103]==1)){
             s.filed_observed_=static_cast<lantern::Assessment>(b[101]);
             s.filed_assessment_=static_cast<lantern::Assessment>(b[102]);
         }
@@ -101,9 +108,13 @@ private:
     }
     static bool Valid(const LanternState& state){
         const auto& s=state.simulation;
-        if(s.follow_up_sectors_>7||static_cast<unsigned>(s.phase_)>3||static_cast<unsigned>(s.selected_)>2)return false;
+        if(s.follow_up_sectors_>7||static_cast<unsigned>(s.phase_)>3||static_cast<unsigned>(s.selected_)>3)return false;
         if(s.filed_observed_ && s.phase_!=lantern::Phase::Filed)return false;
-        if(s.filed_sectors_>7 || (s.follow_up_sectors_ & ~s.filed_sectors_) ||
+        if(s.filed_sectors_>15 ||
+           ((s.filed_sectors_&lantern::Simulation::kDepotBit)!=0u &&
+            (s.filed_sectors_&lantern::Simulation::kTutorialMask)!=lantern::Simulation::kTutorialMask) ||
+           (s.selected_==lantern::Sector::FreightDepot && s.filed_sectors_!=lantern::Simulation::kTutorialMask) ||
+           (s.follow_up_sectors_ & ~s.filed_sectors_) ||
            state.crop_x>8 || state.crop_y>8)return false;
         const bool comparing=s.phase_==lantern::Phase::PhotoReady &&
                              (s.filed_sectors_ & (1u<<static_cast<unsigned>(s.selected_)));
@@ -114,7 +125,7 @@ private:
         if(pins>12u)return false; // bounded CPU/GPU photo annotation budget
         if((s.phase_==lantern::Phase::Briefing||
             s.phase_==lantern::Phase::InFlight)&&pins)return false;
-        const int choices=s.phase_==lantern::Phase::Briefing?3:s.phase_==lantern::Phase::PhotoReady?4:1;
+        const int choices=s.phase_==lantern::Phase::Briefing?s.briefing_sector_count():s.phase_==lantern::Phase::PhotoReady?4:1;
         if(state.choice>=choices)return false;
         if(s.phase_==lantern::Phase::Briefing||s.phase_==lantern::Phase::InFlight){
             if(!SamePhoto(s.photo_,lantern::Photograph{})||s.last_report_.credibility_delta
@@ -123,6 +134,7 @@ private:
         }
         lantern::Simulation expected;
         expected.follow_up_sectors_=s.follow_up_sectors_;
+        expected.filed_sectors_=s.filed_sectors_;
         if(!expected.AssignRecon(s.selected_)||!expected.CompleteRecon()
             ||!SamePhoto(s.photo_,*expected.photo()))return false;
         if(s.phase_==lantern::Phase::PhotoReady)
@@ -197,7 +209,7 @@ private:
     }
     static bool Header(const uint8_t* b,size_t size,uint8_t kind){
         if(!b||size!=kBytes||std::memcmp(b,"RECON001",8)||
-           (b[8]<1 || b[8]>(kind==0?5:3))||
+           (b[8]<1 || b[8]>(kind==0?6:3))||
            b[9]!=kind||b[10]||b[11])return false;
         uint64_t hash=Hash(b);
         for(size_t i=kBytes-8;i<kBytes;++i){if(b[i]!=static_cast<uint8_t>(hash))return false;hash>>=8;}

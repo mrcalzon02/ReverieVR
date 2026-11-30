@@ -105,7 +105,7 @@ static void CheckReportsFollowCapture(const ReverieNativeHostV1& host){
         auto& war=guest->tutorialWar;
         uint16_t location=tile::kUnassigned;
         audit::Check(war.Start(0x63119ad7u,0)&&
-            war.LocationForTile(kInitialThreeLocations[0],&location),"fixture uses fixed rail tile");
+            war.LocationForTile(kReconLocations[0],&location),"fixture uses fixed rail tile");
         for(auto order:AuthoredStarterOrders(sim::Sector::RailApproach,location)){
             if(delayed){order.enter_at+=600;order.depart_at+=600;}
             audit::Check(war.ScheduleFutureOrder(order),"fixture schedules without rewriting time");
@@ -114,7 +114,7 @@ static void CheckReportsFollowCapture(const ReverieNativeHostV1& host){
         Click(guest);Click(guest);
         const auto& plate=guest->photoRenderer.current;
         audit::Check(guest->simulation.phase()==sim::Phase::PhotoReady&&plate.Valid()&&
-                     !guest->tilePackRejected&&guest->activeTileId==kInitialThreeLocations[0],
+                     !guest->tilePackRejected&&guest->activeTileId==kReconLocations[0],
                      "both variants develop a real rail plate through the desk");
         if(!delayed)onTime=plate.pixels;
         else audit::Check(onTime.size()==plate.pixels.size()&&onTime!=plate.pixels,
@@ -146,6 +146,51 @@ static void CheckReportsFollowCapture(const ReverieNativeHostV1& host){
     }
     audit::saves.clear();
     std::puts("PASS_LANTERN_CAPTURE_REPORT delayed and on-time rail desk file against captured evidence");
+}
+static void CheckLateFreightAssignment(const ReverieNativeHostV1& host){
+    audit::saves.clear();
+    auto* guest=static_cast<State*>(Create(&host));
+    audit::Check(guest&&!guest->loadBlocked&&GlStart(guest)==1,"freight campaign starts");
+    audit::Check(Choices(guest)==3,"original briefing retains three tutorial choices");
+    for(int i=0;i<3;++i){
+        Cycle(guest,i);Click(guest);Click(guest);
+        Cycle(guest,i==0?2:i==1?0:3);Click(guest);
+        audit::Check(guest->simulation.phase()==sim::Phase::Filed,"tutorial report filed");
+        Click(guest); // dispatch flags are durable only after ending the report panel
+    }
+    audit::Check(Choices(guest)==4,"all three distinct tutorial sectors unlock freight");
+    Cycle(guest,3);
+    guest=Recreate(guest,&host,"lantern-depot-briefing");
+    audit::Check(guest->choice==3&&Bytes(guest)[8]==6u,"selected freight briefing persists");
+    Click(guest);
+    guest=Recreate(guest,&host,"lantern-depot-flight");
+    audit::Check(guest->simulation.phase()==sim::Phase::InFlight,"late sortie restores in flight");
+    Click(guest);
+    audit::Check(guest->photo.sector==sim::Sector::FreightDepot&&
+                 guest->activeTileId==kReconLocations[3]&&guest->photoRenderer.current.Valid()&&
+                 !guest->tilePackRejected,"freight develops an actual sealed fourth tile");
+    uint16_t location=tile::kUnassigned;
+    std::vector<tile::PlacedUnit> early,late;
+    const auto& war=guest->tutorialWar;
+    audit::Check(war.LocationForTile(kReconLocations[3],&location)&&
+        war.Snapshot(location,2000,guest->activeTile,&early)&&early.empty()&&
+        CaptureTick(sim::Sector::FreightDepot,false)==3000&&
+        war.Snapshot(location,3000,guest->activeTile,&late)&&late.size()==3,
+        "freight convoy is absent at earlier tutorial time and present at late capture");
+    guest=Recreate(guest,&host,"lantern-depot-photo");
+    Cycle(guest,2);Click(guest);
+    audit::Check(guest->simulation.phase()==sim::Phase::Filed&&
+                 guest->result.credibility_delta==3&&guest->result.operational_effect==2,
+                 "the player files the late photograph against its real convoy");
+    guest=Recreate(guest,&host,"lantern-depot-filed");
+    const auto credit=guest->simulation.credibility();
+    Click(guest);
+    guest=Recreate(guest,&host,"lantern-depot-completed");
+    audit::Check(Choices(guest)==3&&guest->simulation.credibility()==credit&&Bytes(guest)[8]==6u,
+                 "late assignment settles once and does not become a binary repeat");
+    GlEnd(guest);Destroy(guest);
+    audit::saves.clear();
+    std::puts("PASS_LANTERN_FREIGHT_DEPOT fourth sealed location, third capture time, real desk controls and V6 reopen");
 }
 static void InspectLoupe(State *s,audit::GL &gl){
     const auto checkpoint=Bytes(s);
@@ -330,6 +375,7 @@ int main(int argc,char** argv){
 #if RECON_PROJECT_KIND == 0
     TestPhotoPinBudget();
     CheckReportsFollowCapture(host);
+    CheckLateFreightAssignment(host);
 #endif
     auto* s=static_cast<State*>(Create(&host));
     audit::Check(s&&!s->loadBlocked&&GlStart(s)==1,"actual recon GL");
@@ -349,7 +395,7 @@ int main(int argc,char** argv){
     Click(s);s=Recreate(s,&host,"lantern-in-flight");
     Click(s);Cycle(s,3);s=Recreate(s,&host,"lantern-photo");
     audit::Check(!s->tilePackRejected&&
-                 s->activeTileId==kInitialThreeLocations[2],
+                 s->activeTileId==kReconLocations[2],
                  "Lantern photograph uses checked immutable river LTIL tile, not procedural fallback");
     const auto permanentRiverTerrain=s->activeTile.height_dm;
     const auto permanentRiverRoad=s->activeTile.road;
@@ -427,7 +473,7 @@ int main(int argc,char** argv){
     const unsigned before_writes=audit::writes;
     Cycle(s);audit::Check(audit::writes==before_writes,"rocker leaves single-action screen and storage alone");
     Click(s);s=Recreate(s,&host,"lantern-river-revisit");
-    audit::Check(s->activeTileId==kInitialThreeLocations[2]&&
+    audit::Check(s->activeTileId==kReconLocations[2]&&
                  s->activeTile.height_dm==permanentRiverTerrain&&
                  s->activeTile.road==permanentRiverRoad,
                  "second photograph uses exactly the same physical river/roads/elevation");

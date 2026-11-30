@@ -8,7 +8,7 @@
 namespace reverie { namespace recon { class Checkpoint; } }
 namespace reverie { namespace lantern {
 
-enum class Sector : uint8_t { RailApproach = 0, Orchard = 1, RiverCrossing = 2 };
+enum class Sector : uint8_t { RailApproach = 0, Orchard = 1, RiverCrossing = 2, FreightDepot = 3 };
 enum class Assessment : uint8_t {
     NoContact = 0, PossibleContact = 1, VehicleColumn = 2, BridgeDamage = 3
 };
@@ -27,6 +27,10 @@ struct ReportResult {
 
 class Simulation {
 public:
+    static constexpr uint8_t kTutorialMask=0x07u, kDepotBit=0x08u;
+    int briefing_sector_count() const {
+        return filed_sectors_==kTutorialMask?4:3;
+    }
     bool AssignRecon(Sector sector);
     bool CompleteRecon();
     const Photograph *photo() const;
