@@ -2,7 +2,7 @@
   "format": "reverievr-development-gallery-v1",
   "title": "Sitka waterfront and boat development",
   "source_commit": "e73c7eacc504ab664d786cca4eed353000e61de3",
-  "source_kind": "Desktop Mesa GLES rendering of the production Sitka native module and its real hull generator. The contact sheets use left-eye crops.",
+  "source_kind": "Desktop Mesa renders of the production Sitka module and hull generator, plus two installed Android 10 GLES2 frames. The contact sheets use Mesa left-eye crops.",
   "license": "Project-origin buildings, boat meshes and horizon art. Municipal City and Borough of Sitka, NOAA ENC and USGS 3DEP geographic data. Building outlines and tagged heights \u00a9 OpenStreetMap contributors (ODbL 1.0). Lato font under SIL OFL.",
   "assets": [
     {
@@ -85,6 +85,26 @@
         1472,
         480
       ]
+    },
+    {
+      "file": "android-crescent-float-2.png",
+      "bytes": 88719,
+      "sha256": "f038f57f12abf94eb8578bcb4d3adcc9b12a3de46662f5d213c307e3613709ad",
+      "size": [
+        512,
+        512
+      ],
+      "source_kind": "Installed Android 10 x86_64 debug APK, GLES2 final eye"
+    },
+    {
+      "file": "android-crescent-receipt.png",
+      "bytes": 49496,
+      "sha256": "1a9f83ffa1c3d24144b7ee88e2b7b3984776fdffb9facbb9af04a0c754b44fa1",
+      "size": [
+        512,
+        512
+      ],
+      "source_kind": "Installed Android 10 x86_64 debug APK, GLES2 final eye"
     }
   ]
 }

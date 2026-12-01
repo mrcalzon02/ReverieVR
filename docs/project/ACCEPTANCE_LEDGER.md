@@ -1,3 +1,13 @@
+## 2026-11-30 — Sitka waterfront and playable fleet
+
+[Gameplay source `e73c7eac`](https://github.com/mrcalzon02/ReverieVR/commit/e73c7eacc504ab664d786cca4eed353000e61de3). All 40 Sitka C++ and stereo GLES checks passed. The production replay switched views on the same berth, walked the 124.498 m Float 2 route both ways, recovered a failed save, paid the 60-credit delivery once and sold a catch from the mapped 3.9 m sounding. Desktop Mesa reproduced ten stereo frame pairs on two runs. The on-foot photographs and four boat profiles are in the [waterfront gallery](../gallery/sitka/waterfront/2026-11-30/README.md).
+
+The independent NDK build produced ARMv7 and ARM64 Sitka libraries exporting the native entry point. [NDK binaries](https://github.com/mrcalzon02/ReverieVR/actions/runs/46540104759/artifacts/15436361398) · [Official geographic replay and frames](https://github.com/mrcalzon02/ReverieVR/actions/runs/46540104644/artifacts/15435433196)
+
+The Android 10 x86_64 emulator installed the unified APK and passed all 20 instrumentation tests. At Float 2 it compared overview and deck-height framebuffers and returned to the original overview before the delivery continued. The APK contained all 16 source terrain tiles, the fitted 116,534-byte deck mesh, the 2,483-byte mapped building layer and the ODbL notice. Its SHA-256 was `3723f0b322c9d489005b05e5ae2ade5d10cc9f025379c3ca130336b490c607d7`. [Installed test and APK](https://github.com/mrcalzon02/ReverieVR/actions/runs/46540104826/artifacts/15437281514) · [Float 2 framebuffer](../gallery/sitka/waterfront/2026-11-30/android-crescent-float-2.png)
+
+G01 remains partial. The municipal Float 2 walk and cast run in the geographic scene. The office counter, shopping and player-controlled departures run in the fictional practice harbor. A connected route into an actual harbor office and sustained S9 frame pacing remain open.
+
 ## 2026-11-25 UTC — SCD Hearthfall hosted campaign, Red Ledger and installed hub reconciliation
 
 Exact tested source `54fde22526723ac3328e2874e172f7978edb489e`. Compared with `8998e372f4a16427018c5d0dd0c68e1c5e1d234d`: only Omega production module, its replay probe, continent documentation and integrated workflow changed. Earlier Lantern, Sitka and Breakwater production evidence is preserved; no dependency reset.

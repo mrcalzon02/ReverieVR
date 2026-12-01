@@ -34,3 +34,7 @@ EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 \
 ```
 
 The source revision, image sizes and SHA-256 digests are in [the manifest](gallery.json).
+
+## Installed Android captures
+
+The Android 10 emulator installed the unified debug APK. Through the hub input path it switched from overview to deck height, restored the same overview, completed the four handoffs and reopened twice. The instrumented run rendered both eyes and saved the final eye at 512 × 512. [Deck height at Float 2](android-crescent-float-2.png) · [Receipt at the gangway](android-crescent-receipt.png) · [APK and full test log](https://github.com/mrcalzon02/ReverieVR/actions/runs/46540104826/artifacts/15437281514)
