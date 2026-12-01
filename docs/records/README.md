@@ -16,3 +16,7 @@ A decision record should include:
 - affected backlog targets.
 
 Do not use this directory as a second backlog or execution ledger.
+
+## Portfolio development audits
+
+- [2026-12-01 — ReverieVR comprehensive portfolio development audit](2026-12-01-reverievr-portfolio-development-audit.md): point-in-time current-versus-intended scope evaluation of all 34 tracks, evidence limits, development priorities and LCI readiness. The SCD manifest and acceptance ledger remain the live authorities.
