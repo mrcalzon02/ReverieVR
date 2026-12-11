@@ -1,0 +1,102 @@
+# Blood Orange: A Thousand Dracs
+
+**Project ID:** blood-orange (provisional)  
+**Date:** 2026-12-10 Alaska  
+**Status:** owner-directed concept and campaign specification; not yet a playable native module.  
+**Delivery:** unified ReverieVR APK, native ABI v1, headset VR and future ProxyVR through the shared shell.
+
+## Owner's story premise
+
+The player is an anthropomorphic orange, a betrayed father and former fruit-mafia boss. His daughters undermined the profitable bootlegging network they operated together, muscled out his loyal men, and placed a bounty of 1,000 dracs on his head. Johnny Apricot, one of his best men, went down in a blaze of bullets. The Grapes, the modern American branch of the Italian mafioso Plum family, intend to collect. Their aging godfather Mr Prune was once lovely, charitable, generous and kind; age has made him mean, spiteful and shriveled. The opening is a deadpan mafia monologue on the day Mr Prune's daughter is picked off the tree, discussing the bounty, bootlegging profits, Johnny Apricot and the threat of jam shoes. Do not conflate Mr Prune's daughter with the orange father's daughters. The protagonist and daughters remain unnamed pending owner direction. All names and dialogue beyond the supplied premise are provisional.
+
+## Original opening narration draft
+
+"You come to me on the day my daughter's being picked off the tree, and you tell me this orange, this man who built a business with his own two hands, has been betrayed by his own daughters. A thousand dracs on their father's head. And I tell you, the Grapes are going to be the ones to collect.
+
+"Those girls were running a beautiful bootlegging operation. We were making good money. Then they started muscling in, cutting their father out, getting rid of his best men. Johnny Apricot went down in a blaze of bullets.
+
+"I wasn't always sour, you know. In my prime I was generous. I was charitable. But those orange girls, they know how to get to a man. The orange boys had better watch themselves, or those girls will fit them with a pair of jam shoes they'll never get out of."
+
+Original voice performance and assets only; no copied film or Doom assets. The tone is serious crime fiction with fruit wordplay, not slapstick every sentence.
+
+## Core gameplay
+
+A deliberately simple retro first-person shooter: walk, strafe, aim, fire, switch weapons, interact, open doors, find keys, collect ammo and health, defeat foes and reach exits. Original compact 3D geometry and billboard or low-poly fruit gangsters. Exaggerated fruit-juice impacts instead of realistic gore. One deterministic simulation update per frame regardless of eye count. Use host-normalized input, shared shell recovery, local saves and existing audio/GL contracts. No required multiplayer, crafting, weapon upgrade trees, complex reload minigames or mandatory grinding. Optional secrets never block completion. Death allows restart or checkpoint; progress survives relaunch.
+
+## Simple weapon roster (provisional)
+
+Eight distinctive weapons, picked up in the world, with one primary fire action and a compact weapon selector. No attachments or complicated weapon statistics. All specifications below are game mechanics, not real-world equipment specifications.
+
+| Weapon | Arcade purpose | Ammo | First availability |
+|---|---|---|---|
+| Bare Peel | Emergency punch; always available | None | 01 |
+| Seed Spitter | Basic accurate single-shot sidearm | Seeds | 01 |
+| Double Squeeze | Wide short-range burst | Pulp shells | 03 |
+| Tommy Grape | Rapid-fire classic mobster weapon | Seeds | 06 |
+| Long Stem | Slow precision shot for distant foes | Heavy pits | 11 |
+| Pulp Sweeper | Sustained heavy arcade fire | Seeds | 16 |
+| Jam Jar | Thrown cartoon sticky splash; slows a small group | Jam jars | 21 |
+| Orchard Thunder | Slow heavy area burst with scarce ammo | Heavy pits | 31 |
+
+Keep ammo and health visible and high contrast; reserve counts, feedback, empty-ammo sound and quick switch. A useful starter weapon remains viable throughout. No separate magazine-reload requirement for first release: Doom-style reserve ammo and fire cadence. Provide optional automatic cycling to a usable weapon when empty; keep manual choice available. Use one shared input profile for VR/ProxyVR, controller aiming independent of camera turning, and no weapon-specific physical gestures required. Distinct sound/shape/color and enemy reaction for each. Tune relative cadence, damage, range and pickups by actual gameplay replay; no final numeric balance assumed. Ensure all mandatory encounters have accessible resources and a recoverable completion route.
+
+## Unified town geography
+
+Design a master authored map before producing levels. Downtown market and civic grid are central; towers and theaters to the east; canal and rail corridor to the south; factories and river docks beyond; western residential and warehouse districts conceal bootlegging; northern terraces transition through suburbs, farms, orchards and ridge estates. Main Avenue, canal road, freight line and north road connect districts. Maintain a shared street and landmark register, building footprints, scale, elevation bands, entrances/exits, visible skyline, roads/rail/water and plausible interiors. Adjacent map exit/entry locations must align with the master layout. Each level has a distinct floor plan, spawn, critical route, optional secret, exit and testable objective; static scenery may bound the playable space. No forty randomly generated disconnected arenas.
+
+## Forty-level sequential revenge campaign
+
+Eight acts of five levels. All titles, invented events, objectives and final confrontation details are provisional design proposals. Every level must have an authored layout and legitimate completion route.
+
+| No. | Level | Setting and objective |
+|---|---|---|
+| 01 | A Thousand Dracs | Father's townhouse, kitchen, courtyard and residential alley; survive opening ambush and escape. |
+| 02 | The Sour Mile | Downtown storefronts, alleys and apartments; reach Market Square. |
+| 03 | Market of Bad Fruit | Covered market, stall lanes and balcony; retrieve Johnny's contact ledger. |
+| 04 | Johnny Apricot | Social club, office, back stair and funeral parlor; discover the responsible crew. |
+| 05 | The First Squeeze | Collection office, teller floor and vault; confront first Grape lieutenant. |
+| 06 | Vine Street | Rowhouses, backyards and roof connectors; follow a courier toward Tower Row. |
+| 07 | High-Rise Harvest | Office tower, lobby, stairwells, offices and roof; recover family accounts. |
+| 08 | The Pitted Penthouse | Luxury apartments, restaurant and terraces; expose the financial crew. |
+| 09 | The Grand Pulp | Ornate theater, auditorium, backstage, fly galleries and dressing rooms; find a secret meeting. |
+| 10 | Last Show Tonight | Cinema, plaza and parking structure; confront a captain and reach canal road. |
+| 11 | The Packing House | Sorting factory, loading bays and mezzanine; retrieve shipping manifests. |
+| 12 | Pressed for Time | Juice plant, tanks, catwalks and filter rooms; unlock the maintenance route. |
+| 13 | The Jam Works | Jam factory, kettle halls, pipe corridors and dispatch; recover seized shipment records. |
+| 14 | The Cold Room | Refrigerated warehouse, freezer aisles and compressor room; find the transfer key. |
+| 15 | Freight of Wrath | Rail yard, boxcars, switchyard and freight office; intercept the next shipment. |
+| 16 | Down by the Docks | River wharves, sheds, cranes and gangplanks; clear the smuggling depot. |
+| 17 | The Underpulp | Drainage tunnels, canal culverts and maintenance chambers; reach the hidden den. |
+| 18 | The Speakeasy | Concealed bar, cellars, kitchen and service exits; find the bootlegging accounts. |
+| 19 | The Still House | Clandestine distillery, fermenting rooms and warehouse; recover evidence of betrayal. |
+| 20 | The Barrel Run | Barrel storage, truck court and loading tunnel; break the Grape distribution chain. |
+| 21 | Bad Neighborhood | Western tenements, laundries, garages and courtyards; reach an old loyalist's hideout. |
+| 22 | Fruit of the Union | Workshop and union hall, offices and meeting rooms; uncover the enforcers' pay records. |
+| 23 | A Seed in City Hall | Civic offices, archives and council chambers; retrieve compromised records. |
+| 24 | The Gilded Rind | Hotel, ballroom, kitchens and service stairs; reach the private gathering. |
+| 25 | The Vine's End | Grape headquarters with courtyard and connected offices; defeat district boss and open north route. |
+| 26 | Out of Town | Suburban streets, roadside shops and yards; cross the town boundary. |
+| 27 | The Toll Orchard | Toll road, roadside depot and hedgerow lanes; recover rural gate access. |
+| 28 | A Bitter Harvest | Working farm, barns, sheds and fields; pursue the diverted convoy. |
+| 29 | Rotten Roots | Orchard rows, irrigation channels and storage buildings; find the hidden rural operation. |
+| 30 | The Cider Cellar | Farmhouse, underground cellars and tasting rooms; confront rural distribution chief. |
+| 31 | The Long Rows | Broad orchard, terraces and workers' huts; advance toward the ridge. |
+| 32 | The Fruit Exchange | Agricultural auction hall, storage yards and trading offices; recover estate documents. |
+| 33 | The Plum Line | Vineyard, winery and connecting service roads; break the Plum family's outer defenses. |
+| 34 | The Old Grove | Ancestral orchard, chapel, mausoleum and garden walls; reveal Mr Prune's history. |
+| 35 | The Estate Road | Ridge road, gatehouses, gardens and estate outbuildings; reach the family compound. |
+| 36 | The House of Prune | Grand estate, reception rooms, library and terraces; confront the aging godfather. |
+| 37 | The Orange Estate | Father's former family manor, private offices and servants' passages; recover his family records. |
+| 38 | The Daughters' Business | Private bootlegging compound, offices and cellars; dismantle the daughters' final network. |
+| 39 | Jam Shoes | Estate gardens, underground storage and enclosed courtyards; confront the remaining bounty crew. |
+| 40 | Blood Orange | Final estate, hall, orchard and family confrontation; resolve the betrayal and reach credits. Exact ending requires owner approval. |
+
+## Development gates
+
+G01: Build one actual native vertical slice (level 01), complete walk/aim/fire/use, collision, enemy behavior, health/ammo, death/retry and exit. Use original assets and normal host lifecycle, verify real framebuffer and controller input.  
+G02: Master city geometry and level transition system; build levels 01–10 with distinct route graphs, weapon pickups and save/resume.  
+G03: Complete levels 11–25, factories, rail, docks, dens and city layouts; validate ammo availability, navigation and all campaign transitions.  
+G04: Complete levels 26–40 and rural/estate progression; verify full legitimate campaign from fresh start to credits and replay.  
+G05: Unified APK registration/package only when native module, assets and identity are valid; run production ABI, GL, save, all-game, installed Android and S9/Daydream performance acceptance. ProxyVR verification is conditional on that host being operational. Do not expose inert launcher entries. Preserve other titles and release policy.
+
+First implementation priority is one playable level, not generating all maps or expanding peripheral systems. All five gates are open.
