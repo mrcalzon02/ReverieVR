@@ -32,6 +32,39 @@ import java.util.concurrent.atomic.AtomicInteger;
 import javax.microedition.khronos.egl.EGLConfig;
 
 final class VrShellRenderer implements CardboardView.Renderer {
+    // Activity sets once before binding; camera changes belong to GL thread.
+    private boolean proxyMode;
+    private ProxyVrSettings proxySettings;
+    private ProxyVrEye proxyEye;
+    private final ProxyVrCamera proxyCamera = new ProxyVrCamera();
+    private final AtomicBoolean proxyResetRequested = new AtomicBoolean();
+    private double proxyAspect = 16.0/9.0;
+    private double[] proxyPoint;
+
+    void configureProxyVr(ProxyVrSettings settings) {
+        proxyMode = true;
+        proxySettings = java.util.Objects.requireNonNull(settings);
+        proxyEye = new ProxyVrEye();
+        shellHeadingInitialized = true;
+    }
+    private boolean recenterProxy(long now) {
+        boolean ok = controllerConnected && controllerPoseValid
+            && proxyCamera.recenter(locomotionControllerSnapshot, now);
+        if (ok) { proxyPoint=null; uiTargetStabilizer.reset(); }
+        return ok;
+    }
+    private void updateProxyFrame(HeadTransform transform,long now) {
+        if (proxyResetRequested.getAndSet(false) || !controllerConnected) proxyCamera.disconnect();
+        ControllerSnapshot pose = controllerConnected && controllerPoseValid
+            ? locomotionControllerSnapshot : null;
+        if (pose != null && !proxyCamera.hasNeutral()) proxyCamera.recenter(pose,now);
+        double hfov = proxySettings.horizontalFov(proxyAspect);
+        proxyCamera.frame(pose,now,hfov,proxySettings.verticalFov,proxySettings.edge,
+            !orientationMenuVisible && !selectRequested.get());
+        proxyPoint=proxyCamera.pointer(pose,now,hfov,proxySettings.verticalFov);
+        System.arraycopy(proxyCamera.view(orientationMenuVisible),0,transform.getHeadView(),0,16);
+    }
+
     interface Host {
         void onVrFirstFrameRendered();
         void onVrKeyboardTextCommitted(String text);
@@ -1239,6 +1272,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
         controllerConnected = connected;
         controllerMessage = message == null ? "Controller" : message;
         if (!connected) {
+            if (proxyMode) proxyResetRequested.set(true);
             controllerPoseValid = false;
             locomotionControllerSnapshot = null;
             controllerPointerActive = false;
@@ -1332,6 +1366,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
 
     /** Prevent a recently used BLE pose from stealing the new HID aim ray. */
     void clearTrackedControllerPose() {
+        if (proxyMode) proxyResetRequested.set(true);
         controllerPoseValid=false;
         controllerVisualHoldActive=false;
         controllerPoseReceivedAtNanos=0L;
@@ -1885,6 +1920,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
             lastPerformanceLogNanos = frameNanos;
         }
 
+        if (proxyMode) updateProxyFrame(headTransform,frameNanos);
         headTransform.getHeadView(rawHeadView, 0);
         headTransform.getEulerAngles(headEuler, 0);
         headTransform.getForwardVector(headForward, 0);
@@ -1969,7 +2005,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
         // a headset gaze cursor. Stale controller input still stops at its
         // existing 750ms safety gate; only the fallback handoff is delayed.
         boolean usableController = !noUsableController(frameNanos);
-        gazeFallbackActive = gazeFallbackPolicy.shouldUseGaze(
+        gazeFallbackActive = !proxyMode && gazeFallbackPolicy.shouldUseGaze(
             preferences.getVrPointerMode(), usableController,
             controllerConnected || gamepadPointerAvailable, frameNanos);
         boolean phoneOnly = !usableController && gazeFallbackActive;
@@ -2018,9 +2054,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
             1.0f,
             0.0f
         );
-        updateHeadInertialTranslation(
-            frameNanos
-        );
+        if (!proxyMode) updateHeadInertialTranslation(frameNanos);
         updateNativeLocomotion(frameNanos);
         // IK gait uses actual translated distance, not a fake held-input
         // animation. Update ONCE per Cardboard frame, never once per eye.
@@ -2065,7 +2099,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
             // not the fixed -Z Home/HUD plane. The room stays unchanged.
             requestSoftControllerRecenter(true);
         }
-        updateControllerInertialTranslation(frameNanos);
+        if (!proxyMode) updateControllerInertialTranslation(frameNanos);
         if (controllerRecenterFeedbackActive
             && !controllerInertialTranslation.isReturningToCenter()) {
             controllerRecenterFeedbackActive = false;
@@ -2766,12 +2800,19 @@ final class VrShellRenderer implements CardboardView.Renderer {
             return;
         }
 
-        recordStereoEyeDiagnostic(eye, eyeViewport);
+        if (proxyMode) {
+            if (eye.getEyeType() != CardboardView.Eye.MONOCULAR) {
+                reportRendererFailure("proxy-stereo-mismatch",new IllegalStateException("Expected mono callback"));
+                return;
+            }
+            proxyEye.configure(proxySettings.verticalFov,proxyAspect);
+            eye=proxyEye;
+        } else recordStereoEyeDiagnostic(eye,eyeViewport);
 
         // Media is a full eye-owned 3D scene, not a menu texture inset.
         // Flat cinema stays a world-space surface; packed 3D and panoramas
         // use their own stereo views without shrinking either Cardboard eye.
-        final float contentScale =
+        final float contentScale = proxyMode ? 1.0f :
             mode == MODE_DOS && dosRenderer.isFullScreen()
                 ? RetroDisplayMode.FULLSCREEN_OPTICAL_SCALE
                 : (mode == MODE_NATIVE
@@ -2885,6 +2926,21 @@ final class VrShellRenderer implements CardboardView.Renderer {
                 drawDoomBindingLegendOverlay();
             }
             drawControlFeedOverlay();
+            if (proxyMode && proxyPoint!=null && controllerPointerActive) {
+                int w=eyeViewport[2], h=eyeViewport[3];
+                if(w>=20 && h>=20) {
+                    int x=eyeViewport[0]+Math.max(9,Math.min(w-10,(int)Math.round((proxyPoint[0]+1)*.5*(w-1))));
+                    int y=eyeViewport[1]+Math.max(9,Math.min(h-10,(int)Math.round((proxyPoint[1]+1)*.5*(h-1))));
+                    GLES20.glEnable(GLES20.GL_SCISSOR_TEST);
+                    GLES20.glClearColor(0f,0f,0f,1f);
+                    GLES20.glScissor(x-6,y-2,13,5); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                    GLES20.glScissor(x-2,y-6,5,13); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                    GLES20.glClearColor(1f,1f,1f,1f);
+                    GLES20.glScissor(x-5,y-1,11,3); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                    GLES20.glScissor(x-1,y-5,3,11); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                    GLES20.glClearColor(0f,0f,0f,1f);
+                }
+            }
         } catch (RuntimeException | LinkageError failure) {
             reportRendererFailure(
                 "draw-eye",
@@ -2930,9 +2986,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
 
         float correctionHalf =
             (userIpdMeters - viewerInterLensMeters) * 0.5f;
-        float eyeCorrection = eye.getEyeType() == CardboardView.Eye.LEFT
-            ? correctionHalf
-            : -correctionHalf;
+        float eyeCorrection = proxyMode ? 0f : eye.getEyeType() == CardboardView.Eye.LEFT ? correctionHalf : -correctionHalf;
 
         // Fullscreen DOS replaces the home/room entirely in BOTH eye passes.
         // Windowed DOS still retains its world-space environment and console.
@@ -3068,11 +3122,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
                 0.0f
             );
 
-            int eyeIndex =
-                eye.getEyeType()
-                    == CardboardView.Eye.LEFT
-                    ? 0
-                    : 1;
+            int eyeIndex = proxyMode || eye.getEyeType() == CardboardView.Eye.LEFT ? 0 : 1;
 
             // Only Breakwater uses the expanded sea and distant sky.
             // Other native games retain their original depth precision.
@@ -3165,7 +3215,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
             return;
         }
 
-        controllerModelRenderer.drawEye(
+        if (!proxyMode) controllerModelRenderer.drawEye(
             eye,
             eyeCorrection
         );
@@ -3387,7 +3437,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
             host.onVrFirstFrameRendered();
         }
 
-        if (ReverieLog.isDevelopment()) {
+        if (!proxyMode && ReverieLog.isDevelopment()) {
             long now = System.nanoTime();
             if (lastStereoDiagnosticLogNanos == 0L
                 || now - lastStereoDiagnosticLogNanos
@@ -3433,6 +3483,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
 
     @Override
     public void onSurfaceChanged(int width, int height) {
+        if (proxyMode && width>0 && height>0) proxyAspect=width/(double)height;
         GLES20.glViewport(0, 0, width, height);
     }
 
@@ -3663,6 +3714,23 @@ final class VrShellRenderer implements CardboardView.Renderer {
     private boolean updateActivePointer(
         long frameNanos
     ) {
+        if (proxyMode) {
+            controllerVisualHoldActive=false;
+            controllerModelRenderer.hide();
+            if (controllerConnected && controllerPoseValid && proxyPoint!=null
+                && ProxyVrRay.write(adjustedHeadView,proxyPoint[0],proxyPoint[1],
+                    proxySettings.horizontalFov(proxyAspect),proxySettings.verticalFov,
+                    activePointerOrigin,activePointerDirection)) {
+                activeNativePointerKind=NativeModuleRuntime.POINTER_TRACKED_CONTROLLER;
+                setActivePointerSource("Projection controller");
+                return true;
+            }
+            activeNativePointerKind=NativeModuleRuntime.POINTER_NONE;
+            java.util.Arrays.fill(activePointerOrigin,0f);
+            java.util.Arrays.fill(activePointerDirection,0f);
+            setActivePointerSource("Projection controller unavailable");
+            return false;
+        }
         VrPointerMode pointerMode =
             preferences.getVrPointerMode();
 
@@ -4074,6 +4142,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
     }
 
     private void requestSoftControllerRecenter(boolean matchHeadsetForward) {
+        if (proxyMode) { if (!recenterProxy(System.nanoTime())) host.onUiActionRejected(); return; }
         // An orientation reset must work even during the previous 3-second
         // positional spring return; only the detector owns gesture cooldown.
         long now = System.nanoTime();
@@ -4282,6 +4351,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
     private boolean recenterOnHeadset(
         long frameNanos
     ) {
+        if (proxyMode) return recenterProxy(frameNanos);
         float headsetYaw = VrHeadingMath.yawFromHeadView(rawHeadView);
         if (!Float.isFinite(headsetYaw)) {
             return false;
@@ -4306,6 +4376,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
     private boolean recenterOnController(
         long frameNanos
     ) {
+        if (proxyMode) return recenterProxy(frameNanos);
         if (!hasFreshControllerPose(
                 frameNanos
             )) {

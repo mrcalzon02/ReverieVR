@@ -167,4 +167,6 @@ Available: %2$s</string>
     <string name="laptop_link_ready">Laptop Link exported. Copy the ZIP to Windows, extract, then run Start-ReverieLink.cmd. It will only act when you choose an operation.</string>
     <string name="laptop_link_failed">Unable to export Laptop Link: %1$s</string>
     <string name="laptop_link_picker_missing">No document picker is available to save the Laptop Link ZIP.</string>
+    <string name="enter_proxy_vr">Enter ProxyVR (experimental)</string>
+    <string name="proxy_vr_calibration">Hold the connected Daydream controller comfortably toward your display before entering. Use the Quick Menu to recenter the controller. This experimental projection mode does not use phone motion for aiming.</string>
 </resources>

@@ -116,6 +116,7 @@ public final class MainActivity extends Activity
     private Button checkUpdateButton;
     private Button installUpdateButton;
     private Button enterVrButton;
+    private Button enterProxyVrButton;
     private Button exportLogsButton;
     private Button exportLaptopLinkButton;
     private Button shareLaptopLinkButton;
@@ -214,7 +215,18 @@ public final class MainActivity extends Activity
         }
     }
 
-    private void launchVr() {
+    private void launchVr() { launchVr(false); }
+    private void launchProxyVr() {
+        if (!controllerManager.isReady() || !"daydream_ble".equals(controllerManager.getActiveProviderId())
+            || !ControllerSourcePolicy.acceptsProvider(preferences.getActiveController(),"daydream_ble")) {
+            uiFeedback.failure(enterProxyVrButton); return;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.enter_proxy_vr)
+            .setMessage(R.string.proxy_vr_calibration)
+            .setPositiveButton(android.R.string.ok,(dialog,which)->launchVr(true))
+            .setNegativeButton(android.R.string.cancel,null).show();
+    }
+    private void launchVr(boolean proxyMode) {
         if (vrRuntimePreflight == null) {
             vrRuntimePreflight =
                 VrRuntimePreflight.check();
@@ -241,7 +253,7 @@ public final class MainActivity extends Activity
 
         try {
             startActivityForResult(
-                new Intent(this, VrActivity.class),
+                new Intent(this, VrActivity.class).putExtra("reverie.proxyvr",proxyMode),
                 VR_LAUNCH_REQUEST
             );
         } catch (RuntimeException exception) {
@@ -384,6 +396,7 @@ public final class MainActivity extends Activity
         checkUpdateButton = findViewById(R.id.check_update_button);
         installUpdateButton = findViewById(R.id.install_update_button);
         enterVrButton = findViewById(R.id.enter_vr_button);
+        enterProxyVrButton = findViewById(R.id.enter_proxy_vr_button);
         exportLogsButton = findViewById(R.id.export_logs_button);
         exportLaptopLinkButton = findViewById(R.id.export_laptop_link_button);
         shareLaptopLinkButton = findViewById(R.id.share_laptop_link_button);
@@ -514,6 +527,7 @@ public final class MainActivity extends Activity
             enterVrButton,
             this::launchVr
         );
+        uiFeedback.bind(enterProxyVrButton,this::launchProxyVr);
     }
 
     private void showControllerChooser() {
@@ -687,6 +701,7 @@ public final class MainActivity extends Activity
             // Do not gate headset entry on obsolete Bluetooth hardware.
             enterVrButton.setEnabled(vrRuntimeReady);
         }
+        if (enterProxyVrButton != null) enterProxyVrButton.setEnabled(vrRuntimeReady && providerReady && "daydream_ble".equals(activeId));
         if (testControllerButton != null) {
             testControllerButton.setEnabled(providerReady || gamepadReady);
         }

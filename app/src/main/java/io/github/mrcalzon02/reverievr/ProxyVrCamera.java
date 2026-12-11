@@ -11,6 +11,7 @@ final class ProxyVrCamera {
         if (q == null) return false;
         neutral = q; lastFrame = -1; return true;
     }
+    boolean hasNeutral() { return neutral != null; }
     void suspend() { lastFrame = -1; }
     void disconnect() { suspend(); neutral = null; }
     double yaw() { return yaw; }
@@ -35,8 +36,9 @@ final class ProxyVrCamera {
         yaw=m.yawDegrees;pitch=m.pitchDegrees;
     }
     /** Column-major OpenGL center-camera view; yaw positive turns right. */
-    float[] view() {
-        double a=Math.toRadians(yaw),b=Math.toRadians(pitch),c=Math.cos(a),s=Math.sin(a),d=Math.cos(b),t=Math.sin(b);
+    float[] view() { return view(false); }
+    float[] view(boolean levelForMenu) {
+        double a=Math.toRadians(yaw),b=Math.toRadians(levelForMenu ? 0 : pitch),c=Math.cos(a),s=Math.sin(a),d=Math.cos(b),t=Math.sin(b);
         return new float[]{(float)c,(float)(-s*t),(float)(-s*d),0,0,(float)d,(float)-t,0,(float)s,(float)(c*t),(float)(c*d),0,0,0,0,1};
     }
     static float[] projection(double vfov,double aspect,double near,double far) {

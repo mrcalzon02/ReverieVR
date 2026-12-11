@@ -1,0 +1,7 @@
+# ProxyVR experimental shared-shell integration
+
+Branch pons-lunae only. Base e17b8e58e76ac9103f2ecc4d2d699c6b78e95139. Inspected exact Cardboard gitlink 5969239e7c87f4cd64c8ec170ce1e7f4eb559e37: mono draws once directly to the full viewport; substitute center eye because default Eye uses left-eye transform.
+
+Source integration: Stage A experimental button requires ready Daydream provider; activity intent selects mono; renderer uses neutral-relative camera instead of phone pose, centered projection, zero IPD correction, full viewport, screen-to-world ray and contrast cursor, saved settings loaded at launch, Quick Menu recenter and leveled menu view, stale/disconnected pointer rejection, native eye index 0. Normal stereo path remains. Blood Orange still not registered. Other controllers and media paths remain unverified.
+
+Host ray test e17b8e58e76ac9103f2ecc4d2d699c6b78e95139: javac -Xlint:all -Werror; java ProxyVrRayTest, 552 assertions passed; exact blobs 2258ad06d7f882d806745e5d0526a8453570c705 and c9cf092be25bc43a17de9c2e1ea72d2f1ab0da03. Integration edits source-reviewed only: Android SDK/full checkout unavailable locally (DNS failure); no APK compile, device, headless GL or projector proof. No claim of installed mode or release. Settings UI still pending. Validate Stage A, Home, cursor, Quick Menu, recenter/selection/edge limits, saved settings, disconnect/recovery, ordinary stereo regression, native game launch and mono render before merge/release. No dispatch or main merge.

@@ -234,7 +234,8 @@ public final class VrActivity extends Activity
         );
         CardboardView.setUseCardboardGlSurfaceView(true);
         cardboardView = new CardboardView(this);
-        cardboardView.setStereoRenderMode(true);
+        boolean proxyMode = getIntent()!=null && getIntent().getBooleanExtra("reverie.proxyvr",false);
+        cardboardView.setStereoRenderMode(!proxyMode);
         // Cardboard's two stock overlay buttons are touchscreen-only.
         // VR deliberately consumes physical touchscreen input to avoid
         // Daydream headset clamp contacts; retain stereo alignment marker,
@@ -252,6 +253,7 @@ public final class VrActivity extends Activity
                 nativeModuleRuntime,
                 this
             );
+        if (proxyMode) renderer.configureProxyVr(new ProxyVrSettingsStore(this).load());
         renderer.setPhoneBattery(readPhoneBattery());
         menuMusic.setLibraryRefresh(() -> {
             if (renderer != null) renderer.requestMusicUiRefresh();
