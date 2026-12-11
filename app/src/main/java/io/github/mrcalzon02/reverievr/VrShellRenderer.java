@@ -38,6 +38,14 @@ final class VrShellRenderer implements CardboardView.Renderer {
     private ProxyVrEye proxyEye;
     private final ProxyVrCamera proxyCamera = new ProxyVrCamera();
     private final AtomicBoolean proxyResetRequested = new AtomicBoolean();
+    private final ProxyVrControlGate proxyControlGate = new ProxyVrControlGate();
+    private volatile boolean proxyInputReady;
+
+    boolean isProxyVr() { return proxyMode; }
+    boolean isProxyInputBlocked() { return proxyMode && !proxyInputReady; }
+    void requestProxyInputReset() {
+        if (proxyMode) { proxyInputReady=false; proxyResetRequested.set(true); }
+    }
     private double proxyAspect = 16.0/9.0;
     private double[] proxyPoint;
 
@@ -54,14 +62,29 @@ final class VrShellRenderer implements CardboardView.Renderer {
         return ok;
     }
     private void updateProxyFrame(HeadTransform transform,long now) {
-        if (proxyResetRequested.getAndSet(false) || !controllerConnected) proxyCamera.disconnect();
+        if (proxyResetRequested.getAndSet(false) || !controllerConnected) {
+            proxyCamera.disconnect();
+            proxyControlGate.reset(now);
+        }
         ControllerSnapshot pose = controllerConnected && controllerPoseValid
             ? locomotionControllerSnapshot : null;
-        if (pose != null && !proxyCamera.hasNeutral()) proxyCamera.recenter(pose,now);
+        boolean released = pose != null && !pose.touching && !pose.touchpadPressed
+            && !pose.homePressed && !pose.menuPressed && !pose.volumeUpPressed && !pose.volumeDownPressed;
+        boolean armed = proxyControlGate.update(now, pose == null ? 0 : pose.receivedAtNanos,
+            pose != null, released);
+        if (armed && !proxyCamera.hasNeutral()) proxyCamera.recenter(pose,now);
         double hfov = proxySettings.horizontalFov(proxyAspect);
         proxyCamera.frame(pose,now,hfov,proxySettings.verticalFov,proxySettings.edge,
-            !orientationMenuVisible && !selectRequested.get());
-        proxyPoint=proxyCamera.pointer(pose,now,hfov,proxySettings.verticalFov);
+            armed && !orientationMenuVisible && !selectRequested.get());
+        proxyPoint=armed ? proxyCamera.pointer(pose,now,hfov,proxySettings.verticalFov) : null;
+        if (armed && proxyPoint == null) proxyControlGate.reset(now);
+        boolean ready = proxyPoint != null;
+        if (proxyInputReady != ready) {
+            proxyInputReady=ready;
+            selectRequested.set(false);
+            host.onNativeGuestInputFocusChanged(ready);
+        }
+        if (!ready) selectRequested.set(false);
         System.arraycopy(proxyCamera.view(orientationMenuVisible),0,transform.getHeadView(),0,16);
     }
 
@@ -1687,7 +1710,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
         // Only an OPEN shell menu owns all guest controls. A DOS overlay
         // button under the gaze reticle may consume Select, but must
         // never disable headset mouse look or held touchpad arrow keys.
-        return orientationMenuVisible
+        return isProxyInputBlocked() || orientationMenuVisible
             || mode == MODE_DOS_OVERLAY
             || mode == MODE_DOS_BINDINGS
             || mode == MODE_DOS_BINDING_TUNING
@@ -2400,7 +2423,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
             ControllerSnapshot touch = locomotionControllerSnapshot;
             long age = touch == null ? Long.MAX_VALUE
                 : frameNanos - touch.receivedAtNanos;
-            boolean blocked = orientationMenuVisible
+            boolean blocked = isProxyInputBlocked() || orientationMenuVisible
                 || !controllerConnected || !controllerPoseValid
                 || touch == null || touch.receivedAtNanos <= 0L
                 || age < 0L || age > 250000000L;
@@ -2444,7 +2467,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
         long poseAge = touch == null
             ? Long.MAX_VALUE
             : frameNanos - touch.receivedAtNanos;
-        boolean blocked = orientationMenuVisible
+        boolean blocked = isProxyInputBlocked() || orientationMenuVisible
             || !controllerConnected
             || !controllerPoseValid
             || touch == null
@@ -3717,7 +3740,7 @@ final class VrShellRenderer implements CardboardView.Renderer {
         if (proxyMode) {
             controllerVisualHoldActive=false;
             controllerModelRenderer.hide();
-            if (controllerConnected && controllerPoseValid && proxyPoint!=null
+            if (proxyInputReady && controllerConnected && controllerPoseValid && proxyPoint!=null
                 && ProxyVrRay.write(adjustedHeadView,proxyPoint[0],proxyPoint[1],
                     proxySettings.horizontalFov(proxyAspect),proxySettings.verticalFov,
                     activePointerOrigin,activePointerDirection)) {

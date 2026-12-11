@@ -227,6 +227,13 @@ public final class MainActivity extends Activity
             .setNegativeButton(android.R.string.cancel,null).show();
     }
     private void launchVr(boolean proxyMode) {
+        if (proxyMode && (!controllerManager.isReady()
+            || !"daydream_ble".equals(controllerManager.getActiveProviderId())
+            || !ControllerSourcePolicy.acceptsProvider(preferences.getActiveController(),"daydream_ble"))) {
+            uiFeedback.failure(enterProxyVrButton);
+            refreshInputReadiness();
+            return;
+        }
         if (vrRuntimePreflight == null) {
             vrRuntimePreflight =
                 VrRuntimePreflight.check();
@@ -528,6 +535,8 @@ public final class MainActivity extends Activity
             this::launchVr
         );
         uiFeedback.bind(enterProxyVrButton,this::launchProxyVr);
+        Button proxySettingsButton = findViewById(R.id.proxy_vr_settings_button);
+        uiFeedback.bind(proxySettingsButton,()->ProxyVrSettingsDialog.show(this,uiFeedback));
     }
 
     private void showControllerChooser() {

@@ -350,7 +350,10 @@ public final class VrActivity extends Activity
     @Override
     protected void onPause() {
         hostedInputLifecyclePaused = true;
-        if (renderer != null) renderer.requestLocomotionRearm();
+        if (renderer != null) {
+            renderer.requestLocomotionRearm();
+            renderer.requestProxyInputReset();
+        }
         activityResumed = false;
         if (breakwaterAudioFocusSession) abandonBreakwaterAudioFocus();
         if (renderer != null) renderer.setPhysicalKeyboardAttached(false);
@@ -998,6 +1001,7 @@ public final class VrActivity extends Activity
         ControllerSnapshot snapshot
     ) {
         if (inputRouter == null || snapshot == null ||
+            (renderer != null && renderer.isProxyVr() && !"daydream_ble".equals(controllerManager.getActiveProviderId())) ||
             !ControllerSourcePolicy.acceptsProvider(
                 preferences.getActiveController(),
                 controllerManager.getActiveProviderId())) return;
@@ -1540,6 +1544,14 @@ public final class VrActivity extends Activity
         boolean provider = controllerManager.isReady() &&
             ControllerSourcePolicy.acceptsProvider(
                 selected,controllerManager.getActiveProviderId());
+        if (renderer.isProxyVr()) {
+            boolean ready = provider && "daydream_ble".equals(controllerManager.getActiveProviderId());
+            renderer.setGamepadPointerAvailable(false);
+            renderer.setSteamControllerPrimary(false);
+            renderer.setControllerState(ready,ready ? "Daydream projection controller ready" : "ProxyVR: reconnect Daydream controller");
+            renderer.setControllerBattery(ready ? controllerManager.getBatteryPercentage() : -1);
+            return;
+        }
         String gamepad = ReveriePreferences.CONTROLLER_ANDROID.equals(selected)
             ? AndroidGamepadSupport.gamepadNameByDescriptor(
                 preferences.getSelectedAndroidGamepadDescriptor())
@@ -2223,7 +2235,7 @@ public final class VrActivity extends Activity
         if (!focused && renderer != null) renderer.requestLocomotionRearm();
         if (inputBindingEngine != null)
             inputBindingEngine.setGuestInputSuppressed(
-                !focused || hostedInputLifecyclePaused);
+                !focused || hostedInputLifecyclePaused || (renderer != null && renderer.isProxyInputBlocked()));
         if (!focused && standardHidInputRouter != null)
             standardHidInputRouter.reset();
     }

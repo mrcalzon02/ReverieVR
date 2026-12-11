@@ -15,6 +15,6 @@ final class ProxyVrSettingsStore {
         try { return ProxyVrSettings.decode(prefs.getString(KEY, null)); }
         catch (ClassCastException ex) { return ProxyVrSettings.defaults(); }
     }
-    void save(ProxyVrSettings settings) { prefs.edit().putString(KEY, settings.encode()).apply(); }
+    boolean save(ProxyVrSettings settings) { return prefs.edit().putString(KEY, settings.encode()).commit(); }
     void reset() { prefs.edit().remove(KEY).apply(); }
 }

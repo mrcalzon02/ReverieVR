@@ -220,6 +220,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:text="@string/enter_proxy_vr" />
+
+            <Button
+                android:id="@+id/proxy_vr_settings_button"
+                style="@style/ReveriePrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/proxy_vr_settings" />
         </LinearLayout>
 
         <LinearLayout

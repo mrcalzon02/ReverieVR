@@ -1,0 +1,9 @@
+# ProxyVR input recovery and camera settings checkpoint
+
+Base e1b2cabad20abcf92505358ecae3616da5d40480, pons-lunae. Exact local Java execution of ProxyVrControlGateTest: 23 assertions passed with javac -Xlint:all -Werror. Source/probe blobs 9cec92fb4cc1785da368f4c7c9d3eb314c379bc8 / 01cf90813da2e973bbb8f396a71abd93ac03b9dd.
+
+Stage A settings dialog edits edge enable, band, independent yaw/pitch rates, combined cap, pitch angle, vertical FOV and inversion. Defaults modifies draft only; Save requests synchronous preference commit and visibly reports failure. Cancel dismisses draft; preexisting ceiling flag is preserved, not exposed as an inert switch. Values use whole degrees/percent. Launch rechecks Daydream readiness after confirmation.
+
+Projection frame gate rejects stale/future/regressed timestamps and requires a newer all-released snapshot after tracking loss or lifecycle reset. Missing or backward pointer blocks guest input, selection and shell locomotion; the existing binding engine suppression clears held/queued output and rearms physical controls. Native menu close cannot override this projection block. Camera heading is retained, controller neutral is reacquired on reconnect. Only the Daydream provider is accepted in this experimental path.
+
+Local host regression is not Android integration proof. Exact renderer, activity, settings dialog, XML and store source need a real Android compile and runtime test. No SDK/Gradle installed locally; local Git remote DNS fails. Existing branch has no push CI run; no workflow dispatch tool is available. No main merge or release. Verify actual button, persistence, cancel/default, all ranges, disconnect/rearm, controller focus, native and DOS behavior and stereo regression in the installed build. Physical projector proof and Blood Orange integration still outstanding.
