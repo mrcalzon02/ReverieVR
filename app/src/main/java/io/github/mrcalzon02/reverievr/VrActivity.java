@@ -2235,7 +2235,7 @@ public final class VrActivity extends Activity
         if (!focused && renderer != null) renderer.requestLocomotionRearm();
         if (inputBindingEngine != null)
             inputBindingEngine.setGuestInputSuppressed(
-                !focused || hostedInputLifecyclePaused || (renderer != null && renderer.isProxyInputBlocked()));
+                !focused || hostedInputLifecyclePaused || (renderer != null && renderer.isProxyVr() && renderer.isHostedInputSuppressed()));
         if (!focused && standardHidInputRouter != null)
             standardHidInputRouter.reset();
     }
