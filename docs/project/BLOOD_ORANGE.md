@@ -25,7 +25,7 @@ A deliberately simple retro first-person shooter: walk, strafe, aim, fire, switc
 
 ## Simple weapon roster (provisional)
 
-Eight distinctive weapons, picked up in the world, with one primary fire action and a compact weapon selector. No attachments or complicated weapon statistics. All specifications below are game mechanics, not real-world equipment specifications.
+Thirteen distinctive weapons, picked up in the world, with one primary fire action and a compact weapon selector. No attachments or complicated weapon statistics. All specifications below are game mechanics, not real-world equipment specifications.
 
 | Weapon | Arcade purpose | Ammo | Typical chapter-local availability (provisional) |
 |---|---|---|---|
@@ -36,11 +36,16 @@ Eight distinctive weapons, picked up in the world, with one primary fire action 
 | Long Stem | Slow precision shot for distant foes | Heavy pits | 4–5 |
 | Pulp Sweeper | Sustained heavy arcade fire | Seeds | 5–6 |
 | Jam Jar | Thrown cartoon sticky splash; slows a small group | Jam jars | 6–7 |
-| Rocket Pomegranate (RPG; proposed) | Slow heavy area burst with scarce ammo | Heavy pits | 8–9 |
+| Rocket Pomegranate (RPG) | Straight-flying pomegranate rocket; broad cartoon splash | Rockets | 8–9 |
+| Fruit Salvo | Three-fruit burst; scattered impacts across a group | Rockets | 7–9 |
+| Pulp Fiction | Classic mobster-style heavy hand cannon; powerful single shot | Heavy pits | 3–6 |
+| Jam Cannon | Lob a glob that leaves a temporary sticky slowing patch | Jam jars | 5–8 |
+| Rind Reaper | Launch a spinning rind disc that passes through lined-up enemies | Rind discs | 5–8 |
+| Ex-Squeeze-Me | Comically oversized citrus pressure blaster; short-range cone and knockback | Pulp shells | 6–9 |
 
 Keep ammo and health visible and high contrast; reserve counts, feedback, empty-ammo sound and quick switch. A useful starter weapon remains viable throughout. No separate magazine-reload requirement for first release: Doom-style reserve ammo and fire cadence. Provide optional automatic cycling to a usable weapon when empty; keep manual choice available. Use one shared input profile for VR/ProxyVR, controller aiming independent of camera turning, and no weapon-specific physical gestures required. Distinct sound/shape/color and enemy reaction for each. Tune relative cadence, damage, range and pickups by actual gameplay replay; no final numeric balance assumed. Ensure all mandatory encounters have accessible resources and a recoverable completion route.
 
-The Splat Pistol and Juicer names are owner-directed. Rocket Pomegranate (RPG) is a suggested launcher name awaiting approval; alternate names include Jam Cannon, Rind Reaper and Pulp Fiction.
+Owner-approved weapon names: Splat Pistol, Juicer, Rocket Pomegranate (RPG), Fruit Salvo, Pulp Fiction, Jam Cannon, Rind Reaper and Ex-Squeeze-Me. The six previously suggested launcher names are now separate weapons, not aliases. Distinct arcade functions, ammo sharing, models, animations, sounds and acquisition placements above remain provisional design choices. Keep all weapons single-action; use compact selection by weapon family with quick cycling and no complex inventory. Each chapter may feature a different subset of the advanced arsenal; all thirteen must be obtainable somewhere in the forty-level campaign, but none of the optional heavy weapons may be required to clear a chapter. Keep Jam Jar (hand-thrown) distinct from Jam Cannon (ranged lingering patch), Juicer (fast standard automatic) distinct from Pulp Sweeper (heavy sustained fire), and Fruit Salvo (multi-shot spread) distinct from Rocket Pomegranate (single splash projectile).
 
 ## Chapter-local arsenal (owner directive)
 
