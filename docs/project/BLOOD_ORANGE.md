@@ -5,6 +5,8 @@
 **Status:** owner-directed concept and campaign specification; not yet a playable native module.  
 **Delivery:** unified ReverieVR APK, native ABI v1, headset VR and future ProxyVR through the shared shell.
 
+**Construction authority:** [construction bill, art direction and incremental production plan](BLOOD_ORANGE_BUILD_PLAN.md). All implementation gates remain open.
+
 ## Owner's story premise
 
 The player is an anthropomorphic orange, a betrayed father and former fruit-mafia boss. His daughters undermined the profitable bootlegging network they operated together, muscled out his loyal men, and placed a bounty of 1,000 dracs on his head. Johnny Apricot, one of his best men, went down in a blaze of bullets. The Grapes, the modern American branch of the Italian mafioso Plum family, intend to collect. Their aging godfather Mr Prune was once lovely, charitable, generous and kind; age has made him mean, spiteful and shriveled. The opening is a deadpan mafia monologue on the day Mr Prune's daughter is picked off the tree, discussing the bounty, bootlegging profits, Johnny Apricot and the threat of jam shoes. Do not conflate Mr Prune's daughter with the orange father's daughters. The protagonist and daughters remain unnamed pending owner direction. All names and dialogue beyond the supplied premise are provisional.
