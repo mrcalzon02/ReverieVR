@@ -85,4 +85,21 @@ For every pass: record baseline SHA, source changes, test command and exit statu
 
 Multiplayer, open-world streaming, complicated economy/skill trees, realistic firearm simulation, vehicle driving, complex stealth, persistent NPC schedules, advanced physics, high-cost rendering. Wii controller development belongs to the platform, not Blood Orange. No asset copying from Doom, anime or film franchises. No requirement to wait for ProxyVR before building the game.
 
-**Current state:** specification only. No playable level, source implementation, final models, audio, APK or runtime test exists as a result of this plan. Next action: inspect a current native module and implement P01 production simulation with a level 01 authored room graph and runnable host test.
+**Current state:** P01 partial, host-tested production simulation foundation. G01 remains open. No installed or rendered native game, final art/audio, or APK. See checkpoint below.
+
+### P01 checkpoint — irregular opening-level simulation
+
+Base 6430e5f044fb32d68c2279a15e1b751db9fa705d. Source commit daa24ed574ceeb8bd57af78cf278502423f77bd6: `app/src/main/jni/native/blood_orange_game.h`, Git blob 1b86a3b745dedf462be2ac8e414b8f10482fe8f5. Probe commit 817244c9c42fa4b98448013701d3871bd2c2baf8: `scripts/audit/probes/blood_orange_probe.cpp`, Git blob 78fbd4d838bc7b4083a1a19925375690ef9e2c6f. Remote blobs match the locally compiled files exactly.
+
+Authored 14-edge polygon with angled courtyard/alley boundaries, partition and keyed gate. Bounded movement, wall-slide collision, occluded aim, Splat Pistol and Bare Peel, one stationary ranged opponent, key/ammo/health pickup, escape/defeat/restart and terminal freeze. Exact layout, dimensions, timings and resource values are provisional. Local ground-plane input, not yet mapped to native host controller/camera. No final master-town positioning, elevation, secrets, patrol AI, save codec, rendered geometry or controller acceptance. This is actual C++ game logic intended for the native module, not an installed level.
+
+Reproduce from repository root:
+```sh
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 -Iapp/src/main/jni/native scripts/audit/probes/blood_orange_probe.cpp -o /tmp/blood_orange_probe
+/tmp/blood_orange_probe
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -g -Iapp/src/main/jni/native scripts/audit/probes/blood_orange_probe.cpp -o /tmp/blood_orange_san
+/tmp/blood_orange_san
+```
+Both local executions exit 0: PASS Blood Orange P01 checks=50. No ASan/UBSan diagnostics. Initial replay failed because the test tried to walk to the exit center after the terminal escape trigger had already frozen movement; corrected replay tolerance to match the defined trigger (under 0.7 m) without changing production logic, reran both variants. Victory uses actual movement, pickups, gate and firing, then escape; separate enemy defeat and restart, melee and damage/pickup assertions. No device or GL test.
+
+Next: P01 expand enemy and layout validation, then P02 native lifecycle and actual GLES2 scene consuming the same collision edges; resolve host view/input transforms, original fruit character art, render capture and recovery. Local Git clone unavailable due DNS; GitHub connector remote write/readback succeeded. No CI dispatch or APK release. No registration in runtime identity matrix until a real module is built.
