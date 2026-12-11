@@ -27,18 +27,22 @@ A deliberately simple retro first-person shooter: walk, strafe, aim, fire, switc
 
 Eight distinctive weapons, picked up in the world, with one primary fire action and a compact weapon selector. No attachments or complicated weapon statistics. All specifications below are game mechanics, not real-world equipment specifications.
 
-| Weapon | Arcade purpose | Ammo | First availability |
+| Weapon | Arcade purpose | Ammo | Typical chapter-local availability (provisional) |
 |---|---|---|---|
-| Bare Peel | Emergency punch; always available | None | 01 |
-| Seed Spitter | Basic accurate single-shot sidearm | Seeds | 01 |
-| Double Squeeze | Wide short-range burst | Pulp shells | 03 |
-| Tommy Grape | Rapid-fire classic mobster weapon | Seeds | 06 |
-| Long Stem | Slow precision shot for distant foes | Heavy pits | 11 |
-| Pulp Sweeper | Sustained heavy arcade fire | Seeds | 16 |
-| Jam Jar | Thrown cartoon sticky splash; slows a small group | Jam jars | 21 |
-| Orchard Thunder | Slow heavy area burst with scarce ammo | Heavy pits | 31 |
+| Bare Peel | Emergency punch; always available | None | 1 |
+| Seed Spitter | Basic accurate single-shot sidearm | Seeds | 1 |
+| Double Squeeze | Wide short-range burst | Pulp shells | 2–3 |
+| Tommy Grape | Rapid-fire classic mobster weapon | Seeds | 3–4 |
+| Long Stem | Slow precision shot for distant foes | Heavy pits | 4–5 |
+| Pulp Sweeper | Sustained heavy arcade fire | Seeds | 5–6 |
+| Jam Jar | Thrown cartoon sticky splash; slows a small group | Jam jars | 6–7 |
+| Orchard Thunder | Slow heavy area burst with scarce ammo | Heavy pits | 8–9 |
 
 Keep ammo and health visible and high contrast; reserve counts, feedback, empty-ammo sound and quick switch. A useful starter weapon remains viable throughout. No separate magazine-reload requirement for first release: Doom-style reserve ammo and fire cadence. Provide optional automatic cycling to a usable weapon when empty; keep manual choice available. Use one shared input profile for VR/ProxyVR, controller aiming independent of camera turning, and no weapon-specific physical gestures required. Distinct sound/shape/color and enemy reaction for each. Tune relative cadence, damage, range and pickups by actual gameplay replay; no final numeric balance assumed. Ensure all mandatory encounters have accessible resources and a recoverable completion route.
+
+## Chapter-local arsenal (owner directive)
+
+Exactly four sequential chapters, each ten levels long. On entering levels 01, 11, 21 or 31 as a new chapter, reset weapons, ammunition and equipped weapon to the chapter's starter loadout; no arsenal carries between chapters. Provisional starter is Bare Peel plus Seed Spitter and a modest seed reserve. Acquire additional weapons through chapter-local pickups; weapons and remaining ammunition persist between ordinary levels within the same chapter. The availability table is chapter-relative guidance, not a campaign-global unlock schedule; each chapter may vary placement and weapon selection but must be completable from its starter loadout. Preserve completed chapters, story progression, settings and saves. Health/armor reset policy is not specified by the owner and remains a separate decision. Save/reload or checkpoint retry within a chapter must restore its saved inventory rather than reapply a chapter-entry reset. Chapter boundary transition must be atomic and idempotent so reloading neither duplicates ammunition nor clears acquired weapons. Test all four chapter starts, all 36 intra-chapter transitions, chapter-boundary saves/reloads, and a full campaign replay.
 
 ## Unified town geography
 
@@ -46,7 +50,7 @@ Design a master authored map before producing levels. Downtown market and civic 
 
 ## Forty-level sequential revenge campaign
 
-Eight acts of five levels. All titles, invented events, objectives and final confrontation details are provisional design proposals. Every level must have an authored layout and legitimate completion route.
+Four chapters of exactly ten levels, with chapter-local weapon progression. Chapter I — The Bounty (01–10): city streets, towers and theaters. Chapter II — The Bootleg Empire (11–20): factories, freight, docks and dens. Chapter III — The Rotten Roots (21–30): western neighborhoods, corrupt civic network, suburbs and farms. Chapter IV — The Last Harvest (31–40): orchards, Plum family territory and estates. Chapter titles and invented events are provisional. Every level must have an authored layout and legitimate completion route.
 
 | No. | Level | Setting and objective |
 |---|---|---|
@@ -94,9 +98,9 @@ Eight acts of five levels. All titles, invented events, objectives and final con
 ## Development gates
 
 G01: Build one actual native vertical slice (level 01), complete walk/aim/fire/use, collision, enemy behavior, health/ammo, death/retry and exit. Use original assets and normal host lifecycle, verify real framebuffer and controller input.  
-G02: Master city geometry and level transition system; build levels 01–10 with distinct route graphs, weapon pickups and save/resume.  
-G03: Complete levels 11–25, factories, rail, docks, dens and city layouts; validate ammo availability, navigation and all campaign transitions.  
-G04: Complete levels 26–40 and rural/estate progression; verify full legitimate campaign from fresh start to credits and replay.  
+G02: Master city geometry and chapter-aware transition system; build chapter I (01–10) with distinct route graphs, chapter-local weapon pickups and save/resume.  
+G03: Complete chapters II and III (11–30), factories, rail, docks, dens, city layouts and rural outskirts; validate fresh arsenal starts, intra-chapter carryover, ammo availability, navigation and campaign transitions.  
+G04: Complete chapter IV (31–40), orchards and estates; verify all chapter boundaries and full legitimate campaign from fresh start to credits and replay.  
 G05: Unified APK registration/package only when native module, assets and identity are valid; run production ABI, GL, save, all-game, installed Android and S9/Daydream performance acceptance. ProxyVR verification is conditional on that host being operational. Do not expose inert launcher entries. Preserve other titles and release policy.
 
 First implementation priority is one playable level, not generating all maps or expanding peripheral systems. All five gates are open.
