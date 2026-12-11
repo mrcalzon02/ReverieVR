@@ -30,19 +30,21 @@ Eight distinctive weapons, picked up in the world, with one primary fire action 
 | Weapon | Arcade purpose | Ammo | Typical chapter-local availability (provisional) |
 |---|---|---|---|
 | Bare Peel | Emergency punch; always available | None | 1 |
-| Seed Spitter | Basic accurate single-shot sidearm | Seeds | 1 |
+| Splat Pistol | Basic accurate single-shot sidearm | Seeds | 1 |
 | Double Squeeze | Wide short-range burst | Pulp shells | 2–3 |
-| Tommy Grape | Rapid-fire classic mobster weapon | Seeds | 3–4 |
+| Juicer | Rapid-fire classic mobster weapon | Seeds | 3–4 |
 | Long Stem | Slow precision shot for distant foes | Heavy pits | 4–5 |
 | Pulp Sweeper | Sustained heavy arcade fire | Seeds | 5–6 |
 | Jam Jar | Thrown cartoon sticky splash; slows a small group | Jam jars | 6–7 |
-| Orchard Thunder | Slow heavy area burst with scarce ammo | Heavy pits | 8–9 |
+| Rocket Pomegranate (RPG; proposed) | Slow heavy area burst with scarce ammo | Heavy pits | 8–9 |
 
 Keep ammo and health visible and high contrast; reserve counts, feedback, empty-ammo sound and quick switch. A useful starter weapon remains viable throughout. No separate magazine-reload requirement for first release: Doom-style reserve ammo and fire cadence. Provide optional automatic cycling to a usable weapon when empty; keep manual choice available. Use one shared input profile for VR/ProxyVR, controller aiming independent of camera turning, and no weapon-specific physical gestures required. Distinct sound/shape/color and enemy reaction for each. Tune relative cadence, damage, range and pickups by actual gameplay replay; no final numeric balance assumed. Ensure all mandatory encounters have accessible resources and a recoverable completion route.
 
+The Splat Pistol and Juicer names are owner-directed. Rocket Pomegranate (RPG) is a suggested launcher name awaiting approval; alternate names include Jam Cannon, Rind Reaper and Pulp Fiction.
+
 ## Chapter-local arsenal (owner directive)
 
-Exactly four sequential chapters, each ten levels long. On entering levels 01, 11, 21 or 31 as a new chapter, reset weapons, ammunition and equipped weapon to the chapter's starter loadout; no arsenal carries between chapters. Provisional starter is Bare Peel plus Seed Spitter and a modest seed reserve. Acquire additional weapons through chapter-local pickups; weapons and remaining ammunition persist between ordinary levels within the same chapter. The availability table is chapter-relative guidance, not a campaign-global unlock schedule; each chapter may vary placement and weapon selection but must be completable from its starter loadout. Preserve completed chapters, story progression, settings and saves. Health/armor reset policy is not specified by the owner and remains a separate decision. Save/reload or checkpoint retry within a chapter must restore its saved inventory rather than reapply a chapter-entry reset. Chapter boundary transition must be atomic and idempotent so reloading neither duplicates ammunition nor clears acquired weapons. Test all four chapter starts, all 36 intra-chapter transitions, chapter-boundary saves/reloads, and a full campaign replay.
+Exactly four sequential chapters, each ten levels long. On entering levels 01, 11, 21 or 31 as a new chapter, reset weapons, ammunition and equipped weapon to the chapter's starter loadout; no arsenal carries between chapters. Provisional starter is Bare Peel plus Splat Pistol and a modest seed reserve. Acquire additional weapons through chapter-local pickups; weapons and remaining ammunition persist between ordinary levels within the same chapter. The availability table is chapter-relative guidance, not a campaign-global unlock schedule; each chapter may vary placement and weapon selection but must be completable from its starter loadout. Preserve completed chapters, story progression, settings and saves. Health/armor reset policy is not specified by the owner and remains a separate decision. Save/reload or checkpoint retry within a chapter must restore its saved inventory rather than reapply a chapter-entry reset. Chapter boundary transition must be atomic and idempotent so reloading neither duplicates ammunition nor clears acquired weapons. Test all four chapter starts, all 36 intra-chapter transitions, chapter-boundary saves/reloads, and a full campaign replay.
 
 ## Unified town geography
 
